@@ -1,0 +1,252 @@
+/* The training week, scoped.
+ *
+ * Generated once from the original stylesheet by prefixing every selector with
+ * `.trainer`. The palette that used to live at the top of this file is now
+ * src/styles/tokens.css, shared with Headwind.
+ */
+
+/* Mobile-first. Glance-and-go, not a dashboard.
+ *
+ * Theme: Anthropic — warm ivory canvas, near-black ink, hairline rules, a
+ * typographically-led layout with almost no ornament. Numbers carry the page.
+ *
+ * Accents and the intensity bands use the Google four:
+ *   easy #34A853 · tempo #FBBC05 · hard #EA4335 · accent #4285F4 · ink #000000
+ *
+ * Those four are used as FILLS only, never as text, and every fill carries an
+ * ink label on top (>= 4.70:1 on all four). Text uses the darkened -ink steps
+ * below, each >= 4.5:1 on ivory. That split is deliberate: the brand hues are
+ * too light to read as type on a warm background, and #FBBC05 in particular
+ * sits at 1.62:1 — legible as a band, invisible as a word.
+ */
+/* Light only, deliberately. The app is ivory on every device regardless of the
+   OS setting — `color-scheme: light` below stops the browser from darkening
+   form controls, scrollbars and autofill underneath it. If a dark theme is ever
+   wanted it needs its own re-stepped values, not an inversion of these. */
+.trainer .shell { max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 18px calc(48px + env(safe-area-inset-bottom)); }
+.trainer .shell.centered { display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: calc(100dvh - var(--appbar-h)); }
+.trainer h1 { font-family: var(--serif); font-size: 30px; font-weight: 500; margin: 0; letter-spacing: -.01em; }
+.trainer h2 { font-family: var(--serif); font-size: 20px; font-weight: 500; margin: 0 0 8px; letter-spacing: -.01em; }
+.trainer h3 { font-size: 11px; margin: 16px 0 8px; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--faint); font-weight: 600; }
+.trainer .quiet { color: var(--quiet); }
+.trainer .small { font-size: 13px; }
+.trainer .good { color: var(--good); }
+.trainer .bad { color: var(--bad); }
+.trainer .warn { color: var(--warn); }
+.trainer .error { color: var(--bad); font-size: 14px; }
+.trainer code { font-family: var(--mono); font-size: .92em; }
+/* --- header --------------------------------------------------------------- */
+.trainer .top { position: sticky; top: calc(var(--appbar-h) + env(safe-area-inset-top)); z-index: 5; background: var(--bg); padding: 6px 0 10px; }
+.trainer .weeknav { display: flex; align-items: center; gap: 10px; }
+.trainer .weeknav-label { flex: 1; text-align: center; }
+.trainer .weeknav-title { font-family: var(--serif); font-size: 24px; font-weight: 500; letter-spacing: -.01em; }
+.trainer .nav { width: 40px; height: 40px; border-radius: 999px;
+  background: transparent; color: var(--text);
+  border: 1px solid var(--line); font-size: 18px; line-height: 1; cursor: pointer;
+  transition: background .15s ease, border-color .15s ease; }
+.trainer .nav:hover { background: var(--surface-2); border-color: var(--line-strong); }
+.trainer .tabs { display: flex; gap: 0; margin-top: 14px; border-bottom: 1px solid var(--line); }
+.trainer .tabs button { flex: 1; padding: 10px 0 9px; border: 0; border-bottom: 2px solid transparent;
+  background: none; color: var(--quiet);
+  font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  margin-bottom: -1px; transition: color .15s ease, border-color .15s ease; }
+.trainer .tabs button:hover { color: var(--text); }
+.trainer .tabs button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+/* --- summary -------------------------------------------------------------- */
+.trainer .summary { margin: 18px 0 24px; }
+.trainer .block-head { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.trainer .pill { font-size: 12px; padding: 4px 11px; border-radius: 999px;
+  background: transparent; border: 1px solid var(--line); color: var(--text-soft); }
+.trainer .pill-quiet { color: var(--quiet); }
+.trainer .pill-warn { color: var(--warn); border-color: currentColor; }
+/* The floor is the only Block 1 metric, so it gets the largest number
+   on the screen and the target sits under it as context. */
+.trainer .floor-card { background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-lg); padding: 20px; margin-bottom: 14px; }
+.trainer .floor-top { display: flex; align-items: baseline; justify-content: space-between; }
+.trainer .floor-label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); font-weight: 600; }
+.trainer .floor-num { font-family: var(--serif); font-size: 56px; font-weight: 500; line-height: .95;
+  letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.trainer .floor-unit { font-family: var(--sans); font-size: 15px; font-weight: 400; color: var(--quiet); margin-left: 4px; letter-spacing: 0; }
+.trainer .floor-foot { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-top: 24px; flex-wrap: wrap; }
+.trainer .bar { position: relative; height: 8px; margin-top: 14px; background: var(--surface-2); border-radius: 999px; }
+.trainer .bar-track { position: absolute; inset: 0; border-radius: 999px; overflow: hidden; }
+.trainer .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+.trainer .bar-good .bar-fill { background: var(--easy); }
+.trainer .bar-floor { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); border-radius: 1px; }
+/* The marker's caption hangs BELOW the bar. Above it would collide with the
+   56px floor number, which sits right of the card and overhangs the track. */
+.trainer .bar-floor::after { content: attr(data-label); position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+  font-size: 10px; color: var(--faint); white-space: nowrap; letter-spacing: .08em; text-transform: uppercase; }
+.trainer .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.trainer .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.trainer .stat-label { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.trainer .stat-value { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1.15;
+  margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.trainer .stat-unit { font-family: var(--sans); font-size: 13px; font-weight: 400; color: var(--quiet); margin-left: 3px; letter-spacing: 0; }
+.trainer .stat-sub { font-size: 12px; color: var(--quiet); margin-top: 6px; line-height: 1.4; }
+.trainer .split-row { background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 14px; margin-top: 10px; }
+.trainer .split-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 10px; }
+.trainer .split-bar { display: flex; height: 30px; border-radius: var(--radius-sm); overflow: hidden; gap: 2px; }
+/* Every segment is directly labelled in ink, which is what makes the brand
+   hues legal here — #FBBC05 is 1.62:1 against ivory on its own. */
+.trainer .seg { display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; min-width: 0; position: relative;
+  color: var(--on-fill); font-variant-numeric: tabular-nums; }
+.trainer .seg span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 5px; }
+.trainer .seg-lap { background: var(--accent); }
+.trainer .seg-transit { background: var(--transit); }
+.trainer .seg-easy { background: var(--easy); }
+.trainer .seg-tempo { background: var(--tempo); }
+.trainer .seg-hard { background: var(--hard); }
+.trainer .split-note { font-size: 12px; margin-top: 8px; line-height: 1.45; }
+.trainer .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--quiet); margin-top: 10px; }
+.trainer .legend span { display: flex; align-items: center; gap: 6px; }
+.trainer .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .22); }
+/* --- conflict / imported -------------------------------------------------- */
+.trainer .conflict { border: 1px solid var(--line); border-left: 3px solid var(--tempo);
+  border-radius: var(--radius); background: var(--surface);
+  padding: 14px; margin-bottom: 20px; }
+.trainer .conflict-head { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--warn); margin-bottom: 8px; font-weight: 600; }
+.trainer .conflict-body p, .trainer .conflict p { margin: 8px 0; font-size: 14px; line-height: 1.5; }
+/* --- days and cards ------------------------------------------------------- */
+.trainer .days { display: flex; flex-direction: column; gap: 22px; }
+.trainer .day-head { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint);
+  margin-bottom: 8px; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.trainer .rest { font-size: 13px; padding: 8px 2px; color: var(--quiet); }
+.trainer .card { background: var(--surface); border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+.trainer .card-easy { border-left-color: var(--easy); }
+.trainer .card-tempo { border-left-color: var(--tempo); }
+.trainer .card-hard { border-left-color: var(--hard); }
+.trainer .card-run { border-left-color: var(--ink); }
+.trainer .card-contingency { border-left-style: dashed; background: var(--bg); }
+.trainer .card-imported { border-left-color: var(--tempo); }
+.trainer .card.status-skipped { opacity: .55; }
+.trainer .card-head { display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 14px; background: none; border: 0; color: inherit;
+  text-align: left; font: inherit; cursor: pointer; }
+.trainer .card-head.static { cursor: default; }
+.trainer .card-when { min-width: 52px; }
+.trainer .card-day { display: block; font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.trainer .card-time { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trainer .card-main { flex: 1; min-width: 0; }
+.trainer .card-title { font-weight: 600; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; line-height: 1.35; }
+.trainer .card-meta { display: flex; gap: 12px; font-size: 13px; color: var(--quiet); flex-wrap: wrap; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.trainer .card-status { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); font-weight: 600; }
+.trainer .status-chip-done { color: var(--good); }
+.trainer .status-chip-skipped { color: var(--bad); }
+.trainer .status-chip-partial, .trainer .status-chip-moved { color: var(--warn); }
+.trainer .tag { font-size: 9px; text-transform: uppercase; letter-spacing: .09em;
+  padding: 3px 7px; border-radius: var(--radius-sm); font-weight: 700; color: var(--on-fill); }
+.trainer .tag-group { background: var(--accent); }
+.trainer .tag-priority { background: var(--easy); }
+.trainer .tag-contingency { background: transparent; color: var(--faint); box-shadow: inset 0 0 0 1px var(--line); }
+.trainer .tag-imported { background: var(--tempo); }
+.trainer .tag-load { background: var(--hard); }
+.trainer .card-body { padding: 14px; border-top: 1px solid var(--line); }
+.trainer .field-row { display: flex; gap: 10px; margin-top: 12px; }
+.trainer .field-row label, .trainer .field-block { flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.trainer .field-block { margin-top: 12px; }
+.trainer input, .trainer select, .trainer textarea { background: var(--bg); color: var(--text);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: 10px; font: inherit; font-size: 15px; width: 100%;
+  text-transform: none; letter-spacing: 0; font-weight: 400; }
+.trainer input:focus, .trainer select:focus, .trainer textarea:focus, .trainer .btn:focus-visible, .trainer .nav:focus-visible, .trainer .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.trainer textarea { resize: vertical; font-size: 14px; line-height: 1.5; }
+.trainer .explain-row { margin-top: 12px; }
+.trainer .why { margin: 10px 0 0; padding: 12px 14px; font-size: 14px; line-height: 1.55;
+  background: var(--surface-2); border-left: 2px solid var(--accent); border-radius: var(--radius-sm); }
+.trainer .why-bad { border-left-color: var(--hard); }
+.trainer .raw { margin-top: 14px; }
+.trainer .raw summary { font-size: 12px; color: var(--quiet); cursor: pointer; }
+.trainer .raw textarea { margin-top: 8px; font-size: 13px; font-family: var(--mono); }
+.trainer .route { margin: 12px 0 0; font-size: 14px; }
+.trainer a { color: var(--accent-ink); text-underline-offset: 2px; }
+.trainer .card-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.trainer .btn { padding: 10px 16px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 14px;
+  background: transparent; color: var(--text); border: 1px solid var(--line); cursor: pointer;
+  transition: background .15s ease, border-color .15s ease; }
+.trainer .btn:hover { background: var(--surface-2); border-color: var(--line-strong); }
+.trainer .btn:disabled { opacity: .45; cursor: default; }
+.trainer .btn-primary { background: var(--accent); color: #fff; border-color: transparent; }
+.trainer .btn-primary:hover { background: var(--accent-ink); border-color: transparent; }
+.trainer .btn-quiet { color: var(--quiet); }
+.trainer .btn-link { background: none; border: none; color: var(--accent-ink); padding-left: 0; text-decoration: underline; }
+/* --- scenarios / footer --------------------------------------------------- */
+.trainer .scenarios { margin-top: 26px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.trainer .scenarios ul { list-style: none; margin: 0; padding: 0; }
+.trainer .scenarios li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px;
+  padding: 9px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.trainer .scenarios li:last-child { border-bottom: 0; }
+.trainer .scenarios p { margin: 12px 0 0; font-size: 14px; line-height: 1.55; }
+.trainer .foot { margin-top: 30px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.trainer .check { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--quiet); }
+.trainer .check input { width: auto; accent-color: var(--accent); }
+.trainer .sleep-list { list-style: none; margin: 0; padding: 0; width: 100%; }
+.trainer .sleep-list li { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+/* --- review --------------------------------------------------------------- */
+.trainer .review { padding-top: 6px; }
+.trainer .review > p { margin-top: 6px; line-height: 1.55; }
+.trainer .review-toggles { display: flex; flex-direction: column; gap: 10px; margin: 18px 0; }
+.trainer .scorecard { margin-top: 20px; }
+.trainer .verdict { font-family: var(--serif); font-size: 20px; font-weight: 500; line-height: 1.35; padding: 18px;
+  border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong); letter-spacing: -.01em; }
+.trainer .verdict.good { border-left-color: var(--easy); }
+.trainer .verdict.bad { border-left-color: var(--hard); }
+.trainer .score-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+.trainer .score-table td { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.trainer .score-table td:first-child { color: var(--quiet); }
+.trainer .score-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.trainer .score-table .row-key td { font-weight: 650; color: var(--text); }
+.trainer .missed ul { list-style: none; margin: 0; padding: 0; }
+.trainer .missed li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; display: flex; flex-direction: column; gap: 3px; }
+.trainer .plan-preview { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 18px; }
+.trainer .rotation-notes { font-size: 13px; color: var(--quiet); padding-left: 18px; margin: 10px 0; line-height: 1.55; }
+.trainer .rotation-notes li { margin-bottom: 7px; }
+.trainer .plan-list { list-style: none; margin: 16px 0; padding: 0; }
+.trainer .plan-list li { display: grid; grid-template-columns: 42px 1fr auto; gap: 10px; align-items: center;
+  font-size: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.trainer .plan-list li .quiet { grid-column: 2 / -1; font-size: 12px; }
+.trainer .plan-day { color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.trainer .plan-name { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.trainer .plan-mi { font-variant-numeric: tabular-nums; font-weight: 600; }
+/* A table view is the relief for the two brand hues that sit under 3:1
+   against ivory. It is not optional decoration. */
+.trainer details.tableview { margin-top: 12px; }
+.trainer details.tableview summary { font-size: 12px; color: var(--quiet); cursor: pointer; }
+.trainer details.tableview table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+.trainer details.tableview td, .trainer details.tableview th { padding: 7px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.trainer details.tableview th { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.trainer details.tableview td:last-child, .trainer details.tableview th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+@media (min-width: 620px) {
+  .trainer .stat-grid { grid-template-columns: repeat(4, 1fr); }
+  .trainer .shell { max-width: 620px; }
+}
+
+/* --- the one Strava connection ------------------------------------------- */
+
+.trainer .strava-connect { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.trainer .strava-connect p { margin: 0; flex-basis: 100%; }
+.trainer .score-note { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Strava orange appears here and nowhere else in the app. Routes and actuals
+   coming from Strava does not entitle it to colour anything but the button
+   that connects it. */
+.trainer .btn-strava {
+  background: var(--strava); color: #fff; border-color: transparent;
+  text-decoration: none; display: inline-block;
+}
+.trainer .btn-strava:hover { background: var(--strava); filter: brightness(1.06); border-color: transparent; }

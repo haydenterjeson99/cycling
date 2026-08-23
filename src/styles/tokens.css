@@ -1,0 +1,94 @@
+/* The theme, once, for both tabs.
+ *
+ * Anthropic: warm ivory canvas, near-black ink, hairline rules, a
+ * typographically-led layout with almost no ornament. Numbers carry the page.
+ *
+ * Accents and the intensity bands use the Google four:
+ *   easy #34A853 · tempo #FBBC05 · hard #EA4335 · accent #4285F4 · ink #000000
+ *
+ * Those four are used as FILLS only, never as text, and every fill carries an
+ * ink label on top (>= 4.70:1 on all four). Text uses the darkened -ink steps
+ * below, each >= 4.5:1 on ivory. That split is deliberate: the brand hues are
+ * too light to read as type on a warm background, and #FBBC05 in particular
+ * sits at 1.62:1 — legible as a band, invisible as a word.
+ *
+ * src/lib/palette.js is the other half of this file, for the canvas charts and
+ * the Leaflet layers, which cannot read a custom property. Change both.
+ */
+
+:root {
+  /* --- surfaces ---------------------------------------------------------- */
+  --bg: #faf9f5;          /* ivory canvas */
+  --surface: #ffffff;
+  --surface-2: #f0eee6;   /* ivory medium */
+  --surface-3: #e8e6dc;
+  --oat: #e3dacc;
+  --line: #d1cfc5;        /* hairline */
+  --line-strong: #b0aea5;
+
+  --text: #141413;        /* ink */
+  --text-soft: #3d3d3a;
+  --quiet: #5e5d59;
+  --faint: #87867f;
+
+  /* --- accents: fills ---------------------------------------------------- */
+  --easy: #34a853;
+  --tempo: #fbbc05;
+  --hard: #ea4335;
+  --accent: #4285f4;
+  --ink: #000000;
+  --on-fill: #141413;     /* label colour on any of the four fills */
+  /* Transit is deliberately NOT a brand hue — it is volume, not intensity.
+     A warm neutral that ink still reads on: 5.42:1 for the label, 3.40:1
+     as a mark. */
+  --transit: #8f8b80;
+
+  /* --- the same hues, stepped down for TEXT on ivory --------------------- */
+  --easy-ink: #1e7e34;    /* 4.87:1 */
+  --tempo-ink: #8a6100;   /* 5.26:1 */
+  --hard-ink: #c5221f;    /* 5.50:1 */
+  --accent-ink: #1a66d0;  /* 5.17:1 */
+
+  --good: var(--easy-ink);
+  --warn: var(--tempo-ink);
+  --bad: var(--hard-ink);
+
+  /* --- Headwind's names, pointed at the same values ---------------------- *
+   * Headwind arrived with its own token set. Rather than rename several
+   * hundred usages, its names are aliases here. One of them mattered: its
+   * `--ink` was body text where this theme's `--ink` is a black FILL, so its
+   * stylesheet was rewritten onto `--text` instead. Nothing below is a second
+   * palette — every value is one of the above.
+   */
+  --muted: var(--quiet);
+  --head: var(--hard-ink);   /* wind against you, as type */
+  --tail: var(--easy-ink);   /* wind with you, as type */
+  /* Headwind leaned on drop shadows for elevation. This theme separates with
+     hairlines instead, so the shadow token resolves to nothing rather than
+     every card being edited to drop it. */
+  --shadow: none;
+  --panel-w: 340px;
+
+  /* Strava orange, used for exactly one thing: the button that connects
+     Strava. It is not an accent — routes coming from Strava does not entitle
+     it to colour the app. */
+  --strava: #fc4c02;
+
+  --radius: 8px;
+  --radius-lg: 16px;
+  --radius-sm: 4px;
+
+  --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --appbar-h: 52px;
+}
+
+/* Light only, deliberately. The app is ivory on every device regardless of the
+   OS setting — `color-scheme: light` stops the browser from darkening form
+   controls, scrollbars and autofill underneath it. If a dark theme is ever
+   wanted it needs its own re-stepped values, not an inversion of these, and it
+   needs them in three places: here, src/lib/palette.js, and the tile URL in
+   src/headwind/js/map.js. */
+:root { color-scheme: light; }

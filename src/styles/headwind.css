@@ -1,0 +1,239 @@
+/* Headwind, scoped.
+ *
+ * Generated once from the original stylesheet by prefixing every selector with
+ * `.headwind`, then re-pointed at the shared tokens. Both apps use `.card`,
+ * `.panel`, `.error`, `.small`, `.stat` and a bare `h2` for different things,
+ * and the scope is what keeps them apart.
+ *
+ * The dark-mode block is gone on purpose. This theme is light only and its
+ * contrast steps were chosen against ivory; an inversion would undo that.
+ */
+
+/* Headwind's own top bar collapsed into the shared tab bar. What is left of it
+   is these two controls, which the controller still binds by id. */
+.headwind .hw-toolbar {
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding: 10px 16px 0; max-width: 1500px; margin: 0 auto;
+}
+
+.headwind h1, .headwind h2, .headwind h3 { line-height: 1.25; letter-spacing: -0.011em; }
+.headwind h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; }
+.headwind p { margin: 0 0 10px; }
+.headwind .muted { color: var(--muted); }
+.headwind .small { font-size: 12.5px; }
+.headwind .hidden { display: none !important; }
+/* ------------------------------------------------------------------ chrome */
+.headwind button { font: inherit; cursor: pointer; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface);
+  color: var(--text); padding: 7px 12px; }
+.headwind button:hover { background: var(--surface-2); }
+.headwind button:disabled { opacity: 0.5; cursor: not-allowed; }
+.headwind .ghost { background: transparent; }
+.headwind .ghost.small { padding: 5px 10px; font-size: 13px; }
+.headwind .primary { width: 100%; padding: 12px; font-weight: 600; font-size: 15px;
+  background: var(--accent); color: #fff; border-color: transparent; }
+.headwind .primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); }
+.headwind .layout { display: flex; align-items: flex-start; gap: 16px; padding: 16px; max-width: 1500px; margin: 0 auto; }
+.headwind .panel { width: var(--panel-w); flex: 0 0 var(--panel-w);
+  display: flex; flex-direction: column; gap: 12px;
+  position: sticky; top: calc(var(--appbar-h) + 12px);
+  max-height: calc(100dvh - var(--appbar-h) - 28px); overflow-y: auto;
+  padding-bottom: 8px; }
+.headwind .main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.headwind .card { background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow); }
+/* ------------------------------------------------------------------ inputs */
+.headwind .row { display: flex; gap: 10px; }
+.headwind .row > * { flex: 1 1 0; min-width: 0; }
+.headwind .field { display: block; margin-bottom: 10px; }
+.headwind .field > span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.headwind .field > span em { font-style: normal; opacity: 0.7; }
+.headwind .field input[type="date"], .headwind .field input[type="time"], .headwind .field input[type="number"], .headwind .field select { width: 100%; padding: 8px 10px; font: inherit;
+  color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 9px; }
+.headwind .inline { display: flex; align-items: center; gap: 10px; }
+.headwind .inline input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--accent); }
+.headwind .inline output { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 58px; text-align: right; color: var(--muted); }
+.headwind .advanced { margin-top: 6px; }
+.headwind .advanced summary { cursor: pointer; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+.headwind .note { font-size: 12.5px; padding: 8px 10px; border-radius: 9px;
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); }
+.headwind .error { font-size: 13px; padding: 10px; border-radius: 9px;
+  background: color-mix(in srgb, var(--head) 12%, transparent);
+  color: var(--head); border: 1px solid color-mix(in srgb, var(--head) 32%, transparent); }
+/* ------------------------------------------------------------------ strava */
+.headwind .strava-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.headwind .strava-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 10px; font-weight: 600;
+  background: var(--strava); color: #fff; border-color: transparent; }
+.headwind .strava-btn:hover { background: var(--strava); filter: brightness(1.06); }
+.headwind .route-list { max-height: 240px; overflow-y: auto; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.headwind .route-item { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line);
+  border-radius: 0; padding: 9px 11px; background: transparent; }
+.headwind .route-item:last-child { border-bottom: 0; }
+.headwind .route-item--active { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.headwind .route-item b { display: block; font-weight: 550; font-size: 13.5px; }
+.headwind .route-item span { font-size: 12px; color: var(--muted); }
+.headwind .dropzone { border: 1.5px dashed var(--line); border-radius: 11px; padding: 16px;
+  text-align: center; display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+.headwind .dropzone:hover, .headwind .dropzone--over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.headwind .route-summary { margin-top: 10px; font-size: 13px; }
+.headwind .route-summary b { font-weight: 600; }
+.headwind .stop-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.headwind .stop-row { display: flex; gap: 6px; align-items: center; }
+.headwind .stop-row input { width: 100%; padding: 6px 8px; font: inherit; font-size: 13px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+.headwind .stop-row button { padding: 5px 9px; line-height: 1; }
+/* ------------------------------------------------------------------- empty */
+.headwind .empty { padding: 32px 8px; max-width: 640px; }
+.headwind .empty h1 { font-size: 30px; margin: 0 0 12px; letter-spacing: -0.03em; }
+.headwind .empty p { color: var(--muted); font-size: 16px; }
+.headwind .empty__notes { padding-left: 18px; color: var(--muted); font-size: 14px; margin-top: 18px; }
+.headwind .empty__notes li { margin-bottom: 8px; }
+.headwind .empty__notes b { color: var(--text); font-weight: 550; }
+/* --------------------------------------------------------------------- map */
+.headwind .map-wrap { position: relative; }
+.headwind #map { height: min(58vh, 560px); min-height: 320px; width: 100%;
+  border-radius: var(--radius-lg); border: 1px solid var(--line); box-shadow: var(--shadow);
+  background: var(--surface-2); }
+.headwind .map-legend { position: absolute; left: 10px; bottom: 10px; z-index: 500;
+  display: flex; align-items: center; gap: 5px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 5px 9px; font-size: 11.5px; color: var(--muted);
+  backdrop-filter: blur(8px); }
+.headwind .swatch { width: 13px; height: 8px; border-radius: 2px; display: inline-block; }
+.headwind .swatch--tail { background: #1f9b60; }
+.headwind .swatch--neutral { background: #949aa8; margin-left: 6px; }
+.headwind .swatch--head { background: #d63f38; margin-left: 6px; }
+.headwind .wind-arrow__inner { position: relative; width: 46px; height: 46px; }
+.headwind .wind-arrow__inner svg { width: 40px; height: 40px; position: absolute; left: 3px; top: 3px;
+  filter: drop-shadow(0 0 2px rgba(255,255,255,0.85)); }
+.headwind .wind-arrow__label { position: absolute; right: -1px; top: -1px; font-size: 11px; font-weight: 700;
+  background: var(--surface); border-radius: 5px; padding: 0 3px; line-height: 15px;
+  border: 1px solid var(--line); }
+.headwind .endpoint span { display: inline-block; font-size: 11px; font-weight: 650; white-space: nowrap;
+  background: var(--text); color: var(--bg); padding: 3px 7px; border-radius: 7px; }
+.headwind .endpoint--finish span { background: var(--accent); color: #fff; }
+.headwind .hover-card { position: absolute; right: 10px; top: 10px; z-index: 600;
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px;
+  font-size: 12.5px; min-width: 178px; box-shadow: var(--shadow);
+  backdrop-filter: blur(10px); pointer-events: none; }
+.headwind .hover-card b { font-size: 13.5px; }
+.headwind .hover-card dl { display: grid; grid-template-columns: auto auto; gap: 2px 10px; margin: 6px 0 0; }
+.headwind .hover-card dt { color: var(--muted); }
+.headwind .hover-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+/* ------------------------------------------------------------------- stats */
+.headwind .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 10px; }
+.headwind .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 11px 13px; box-shadow: var(--shadow); }
+.headwind .stat__label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.headwind .stat__value { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.headwind .stat__sub { font-size: 12px; color: var(--muted); }
+.headwind .card--brief .brief { margin: 0; padding-left: 18px; }
+.headwind .card--brief .brief li { margin-bottom: 7px; }
+.headwind .turn-warning { margin-top: 10px; padding: 11px 12px; border-radius: 10px; font-size: 13.5px;
+  background: color-mix(in srgb, var(--head) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--head) 30%, transparent); }
+.headwind .turn-warning b { color: var(--head); }
+.headwind .alerts { display: flex; flex-direction: column; gap: 8px; }
+.headwind .alert { padding: 11px 13px; border-radius: 11px; font-size: 13.5px;
+  background: color-mix(in srgb, var(--warn) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+.headwind .alert--severe { background: color-mix(in srgb, var(--head) 13%, transparent);
+  border-color: color-mix(in srgb, var(--head) 38%, transparent); }
+.headwind .alert b { display: block; margin-bottom: 2px; }
+.headwind .chart { width: 100%; height: 240px; display: block; touch-action: pan-y; }
+/* ---------------------------------------------------------------- timeline */
+.headwind .timeline { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.headwind .tl-cell { flex: 0 0 78px; text-align: center; padding: 8px 4px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-top: 3px solid var(--wind);
+  font-variant-numeric: tabular-nums; }
+.headwind .tl-time { font-weight: 600; font-size: 13px; }
+.headwind .tl-mile, .headwind .tl-rain { font-size: 11px; color: var(--muted); }
+.headwind .tl-temp { font-size: 17px; font-weight: 600; margin: 3px 0; }
+.headwind .tl-wind { font-size: 12px; }
+.headwind .tl-arrow { display: inline-block; }
+.headwind .tl-head { font-size: 12px; font-weight: 600; }
+.headwind .tl-head .neg { color: var(--head); }
+.headwind .tl-head .pos { color: var(--tail); }
+/* ----------------------------------------------------------- start compare */
+.headwind .start-compare { display: flex; flex-direction: column; gap: 5px; }
+.headwind .start-row { display: grid; grid-template-columns: 66px 1fr auto; align-items: center; gap: 10px;
+  text-align: left; padding: 7px 10px; background: transparent; border-color: transparent; }
+.headwind .start-row:hover { background: var(--surface-2); }
+.headwind .start-row--current { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.headwind .start-time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.headwind .start-bar { height: 8px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
+.headwind .start-bar i { display: block; height: 100%; border-radius: 5px; }
+.headwind .start-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+/* ------------------------------------------------------------------- table */
+.headwind .table-scroll { overflow-x: auto; }
+.headwind .detail { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.headwind .detail th, .headwind .detail td { padding: 6px 9px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.headwind .detail th { color: var(--muted); font-weight: 550; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; position: sticky; top: 0; background: var(--surface); }
+.headwind .detail td:first-child, .headwind .detail th:first-child { text-align: left; }
+.headwind .detail tbody tr:hover { background: var(--surface-2); }
+.headwind .detail .head-cell { font-weight: 650; }
+/* -------------------------------------------------------------------- busy */
+.headwind .busy { position: fixed; inset: auto 0 0 0; z-index: 950;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border-top: 1px solid var(--line); font-size: 13.5px; backdrop-filter: blur(8px); }
+.headwind .spinner { width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--line); border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.headwind .only-mobile { display: none; }
+/* ------------------------------------------------------------------ mobile */
+@media (max-width: 900px) {
+  .headwind .layout { flex-direction: column; padding: 10px; gap: 10px; }
+  .headwind .panel { width: 100%; flex: none; position: static; max-height: none; order: 2; }
+  .headwind .panel.collapsed { display: none; }
+  .headwind .main { order: 1; width: 100%; }
+  .headwind .only-mobile { display: inline-block; }
+  .headwind #map { height: 52vh; }
+  /* Clear Leaflet's attribution strip, which sits flush to the bottom edge. */
+  .headwind .map-legend { bottom: 26px; font-size: 11px; padding: 4px 7px; }
+  .headwind .empty { padding: 18px 4px; }
+  .headwind .empty h1 { font-size: 25px; }
+  .headwind .stat-row { grid-template-columns: repeat(2, 1fr); }
+  .headwind .hover-card { position: static; margin-top: 8px; width: 100%; }
+}
+@media print {
+  .headwind .panel, .headwind .topbar, .headwind .busy { display: none; }
+}
+
+/* --- corrections to the imported sheet ----------------------------------- */
+
+/* Headwind separated with drop shadows; this theme separates with hairlines,
+   so `--shadow` resolves to none and the surfaces that relied on it need a
+   rule of their own. */
+.headwind .card,
+.headwind #map,
+.headwind .stat,
+.headwind .hover-card { border: 1px solid var(--line); }
+
+/* The empty state is the one place Headwind sets display type. It follows the
+   trainer's serif rather than inventing a second voice. */
+.headwind .empty h1 {
+  font-family: var(--serif); font-weight: 500; letter-spacing: -.02em;
+}
+
+/* The legend swatches are drawn from the shared palette rather than the three
+   hexes the original hard-coded, so the map, the chart and the key cannot
+   drift apart. */
+.headwind .swatch--tail { background: var(--easy); }
+.headwind .swatch--neutral { background: var(--transit); }
+.headwind .swatch--head { background: var(--hard); }
+
+/* Wind arrows sit on light map tiles only now. */
+.headwind .wind-arrow__inner svg { filter: drop-shadow(0 0 2px rgba(250, 249, 245, 0.9)); }
+
+/* The busy bar is fixed to the viewport, so it would otherwise show through
+   while the trainer tab is in front. */
+.pane[hidden] .busy { display: none !important; }

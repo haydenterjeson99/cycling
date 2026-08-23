@@ -1,0 +1,170 @@
+# cycling
+
+Two apps under one roof: the **Trainer** — the training week, read from and
+written back to a Google Calendar — and **Headwind**, which tells you what the
+wind is going to do to a route before you ride it.
+
+They used to be two deployments. They are one now, and the reason is Strava.
+
+---
+
+## Why they merged
+
+Strava permits exactly **one Authorization Callback Domain per application**,
+and re-authorising the same athlete with a different scope set invalidates the
+token they already had. Two deployments could not both hold a working
+connection:
+
+- Headwind needed the callback domain pointed at its Vercel host.
+- The Trainer needed it pointed at `localhost`, to hand-mint the long-lived
+  refresh token its Cloudflare Worker held as a secret.
+- Connecting one silently broke the other, and fixing that broke the first.
+
+One origin ends it. One callback domain, one OAuth round trip, one httpOnly
+cookie, both tabs reading the same session. The Trainer no longer holds a Strava
+token of its own, and the Worker is gone — everything that needed a secret is a
+function on this origin now.
+
+---
+
+## What's here
+
+```
+index.html              Shell
+vite.config.js          No `base` — this must be served from a domain root
+src/
+  App.jsx               The two top-level tabs
+  main.jsx              Entry point, service worker registration
+  lib/
+    strava.js           THE Strava client. Both tabs use it.
+    useStrava.js        Connection status, shared
+    palette.js          The theme, for canvas and Leaflet
+  components/
+    StravaConnect.jsx   Connect / disconnect, shared
+  trainer/
+    Trainer.jsx         Week view and weekly review
+    components/         Summary, Card, Review
+    lib/                Calendar I/O, parsing, week maths, rotation engine
+    config.js           The plan: blocks, floors, group rides, work schedule
+  headwind/
+    Headwind.jsx        Markup; mounts the controller below
+    js/                 Route, physics, weather, plan, map, charts
+  styles/
+    tokens.css          The theme. One source.
+    base.css            Reset and the tab bar
+    trainer.css         Scoped to `.trainer`
+    headwind.css        Scoped to `.headwind`
+api/
+  strava/               login, callback, logout, status, proxy
+  claude.js             Note summariser
+public/
+  vendor/               Leaflet, vendored so the PWA works offline
+  icons/                PWA icons
+sw.template.js          Service worker; the bundle is baked in at build time
+```
+
+### Two shapes of code, on purpose
+
+The Trainer is React. Headwind is an imperative controller that queries its own
+DOM by id, and it stayed that way: nine of its twelve modules are pure functions
+with no DOM at all, and rewriting the three that touch it would have risked a
+working app for nothing the rider would ever see. `Headwind.jsx` renders the
+markup once and calls `init()`; React never renders inside that subtree again,
+so the two models of the DOM never contend for the same nodes.
+
+The parts that had to be shared were shared: the Strava client, the connection
+status, and the palette.
+
+---
+
+## Running locally
+
+```bash
+npm install
+npm run dev
+```
+
+GPX upload, forecasts, elevation, alerts and the map all work against the real
+services. Strava and the note summariser report themselves unconfigured, because
+the functions in `api/` are not running. To exercise those too:
+
+```bash
+npx vercel dev
+```
+
+Tests:
+
+```bash
+npm test
+```
+
+---
+
+## Deploying
+
+### 1. Vercel
+
+Import the repo at [vercel.com/new](https://vercel.com/new). It detects Vite;
+take the defaults. Note the production URL.
+
+### 2. Environment variables
+
+*Settings → Environment Variables*. The two `VITE_` ones are inlined at build
+time, so a change to either needs a redeploy, not just a restart.
+
+| Name | What |
+| --- | --- |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth 2.0 client ID, type "Web application" |
+| `VITE_CALENDAR_ID` | The `Training` calendar, not the primary one |
+| `STRAVA_CLIENT_ID` | From strava.com/settings/api |
+| `STRAVA_CLIENT_SECRET` | From strava.com/settings/api |
+| `ANTHROPIC_API_KEY` | For the note summariser |
+| `ANTHROPIC_MODEL` | Optional, defaults to `claude-opus-5` |
+| `PUBLIC_ORIGIN` | Optional, only for a custom domain |
+
+### 3. Strava
+
+At [strava.com/settings/api](https://www.strava.com/settings/api), one
+application, with **Authorization Callback Domain** set to the production
+hostname — **hostname only**: no `https://`, no path, no trailing slash. Strava
+rejects the login silently if it doesn't match.
+
+Use the production hostname, not the `-git-main-` branch alias. Vercel serves the
+same project from several hostnames and Strava permits exactly one callback
+domain, so OAuth is pinned to `VERCEL_PROJECT_PRODUCTION_URL` and bounces you
+there if you started somewhere else. On a custom domain, set `PUBLIC_ORIGIN` and
+register that hostname instead.
+
+`localhost` is no longer needed anywhere, and there is no refresh token to mint
+by hand.
+
+### 4. Google
+
+In the Google Cloud console, the OAuth client's **Authorized JavaScript
+origins** must list the production origin. Miss this and Google refuses to
+render the sign-in button with no useful error in the console — it is the single
+most common way this deployment appears broken.
+
+---
+
+## Security
+
+The Strava client secret and the Anthropic key live only in the deployment's
+environment and are read only by functions in `api/`. Strava tokens live in an
+httpOnly cookie, which the browser presents and JavaScript cannot read, so no
+front-end bug can leak them. The Strava proxy allows six read-only endpoints and
+refuses everything else, and `api/claude.js` builds its own prompts from a fixed
+shape, so neither can be turned into a general-purpose tunnel by a leaked URL.
+
+## Data sources
+
+| What | Source | Key |
+| --- | --- | --- |
+| Forecast, 15-min | NOAA HRRR via [Open-Meteo](https://open-meteo.com) | none |
+| Forecast, hourly | GFS / ECMWF / ICON via Open-Meteo | none |
+| Elevation | Open-Meteo Copernicus DEM | none |
+| Alerts | [api.weather.gov](https://www.weather.gov) | none |
+| Map tiles | CARTO / OpenStreetMap | none |
+| Routes, activities | Strava API v3 | yes |
+| Training week | Google Calendar API | yes |
+| Note summaries | Anthropic API | yes |
