@@ -136,10 +136,14 @@ export default function Headwind({ active }) {
           <section className="card">
             <h2>4 · Stops</h2>
             <div id="stopList" className="stop-list"></div>
-            <button id="addStop" className="ghost small">+ Add a stop</button>
+            <div className="stop-actions">
+              <button id="addStop" className="ghost small">+ Add a stop</button>
+              <button id="restoreStops" className="ghost small hidden">Restore stops from the route</button>
+            </div>
             <p className="muted small">
-              Coffee, gas station, regroup. Everything after a stop shifts later,
-              which on a long day means different weather.
+              Waypoints you named in Strava arrive here as stops, with a break
+              length guessed from what you called them. Everything after a stop
+              shifts later, which on a long day means different weather.
             </p>
           </section>
 

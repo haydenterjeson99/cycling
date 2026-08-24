@@ -357,6 +357,22 @@ export function brief(plan, fmt) {
     out.push(`Gusts to ${fmt.speed(s.gust.max)}. Watch for crosswind on exposed sections.`);
   }
 
+  // Stopped time is usually the largest error in the whole forecast and the
+  // easiest one to forget, so it is stated rather than left implicit in the
+  // finish time.
+  const stops = plan.stops || [];
+  if (stops.length) {
+    const total = stops.reduce((t, x) => t + x.minutes, 0);
+    const named = stops.filter((x) => x.label);
+    out.push(
+      `${stops.length} stop${stops.length === 1 ? '' : 's'} costing ${total} min` +
+      (named.length
+        ? ` — ${named.map((x) => `${x.label} at mile ${(x.distance / M_PER_MILE).toFixed(1)}`).join(', ')}`
+        : '') +
+      `. Everything after the first one happens ${stops[0].minutes} min later than the wind alone would put it.`,
+    );
+  }
+
   return out;
 }
 

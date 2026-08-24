@@ -72,11 +72,38 @@ export function parseRouteFile(text, filename = '') {
     throw new Error('No track points found in that file.');
   }
 
-  const nameEl = Array.from(doc.getElementsByTagName('*')).find((el) => local(el, 'name'));
+  // The route's name, not the first <name> in the file. GPX orders <wpt>
+  // before <trk>, so a route with a waypoint on it would otherwise be named
+  // after that waypoint — "COFFEE RYE" instead of "Monster 150".
+  const nameOwners = ['trk', 'rte', 'metadata', 'Course', 'Activity'];
+  const named = Array.from(doc.getElementsByTagName('*')).filter((el) => local(el, 'name'));
+  const nameEl = named.find((el) => el.parentElement && nameOwners.includes(el.parentElement.localName))
+    || named.find((el) => !el.parentElement || el.parentElement.localName !== 'wpt');
   const name = (nameEl && nameEl.textContent.trim()) ||
     filename.replace(/\.(gpx|tcx|kml|xml)$/i, '') || 'Imported route';
 
-  return buildRoute(pts, name);
+  // GPX <wpt> is where a named stop lives in an exported file — the same thing
+  // Strava returns as a route waypoint. Read them here so a dropped GPX gets
+  // the same stops a Strava route does. They carry no distance along the
+  // route, so they are snapped to the track later, once it has one.
+  const waypoints = all('wpt').map((el) => {
+    const child = (n) => {
+      const c = Array.from(el.children).find((x) => local(x, n));
+      return c ? c.textContent.trim() : '';
+    };
+    return {
+      title: child('name') || child('desc') || 'Stop',
+      description: child('desc'),
+      categories: child('type') ? [child('type')] : [],
+      distance: null,
+      lat: num(el.getAttribute('lat')),
+      lon: num(el.getAttribute('lon')),
+    };
+  }).filter((w) => Number.isFinite(w.lat) && Number.isFinite(w.lon));
+
+  const route = buildRoute(pts, name);
+  route.waypoints = waypoints;
+  return route;
 }
 
 export function buildRoute(rawPoints, name) {

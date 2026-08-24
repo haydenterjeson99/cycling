@@ -3,6 +3,7 @@
 
 import { parseRouteFile, fetchElevation, computeGrades, isClosedLoop } from './route.js';
 import { chooseSamplePoints, M_PER_MILE, compass } from './geo.js';
+import { waypointsToStops, estimateBreakMinutes, DEFAULT_STOP_MINUTES } from './stops.js';
 import { fetchForecast, fetchAlerts, MODELS, describeCode, resolutionAt } from './weather.js';
 import { simulate, scorePlan, brief, outAndBackWarning, WIND_EXPOSURE } from './plan.js';
 import { calibrate, DEFAULTS } from './physics.js';
@@ -48,7 +49,6 @@ function saveSettings() {
     exposure: state.exposure,
     stopRatio: state.stopRatio,
     powerManual: state.powerManual,
-    stops: state.stops,
   };
   try { localStorage.setItem(STORE_KEY, JSON.stringify(payload)); } catch { /* private mode */ }
 }
@@ -64,7 +64,6 @@ function loadSettings() {
       exposure: p.exposure ?? state.exposure,
       stopRatio: p.stopRatio ?? state.stopRatio,
       powerManual: p.powerManual ?? false,
-      stops: Array.isArray(p.stops) ? p.stops : [],
     });
     state.settings = { ...DEFAULTS, ...(p.settings || {}) };
   } catch { /* ignore corrupt state */ }
@@ -238,8 +237,14 @@ function bindPanel() {
 
   $('addStop').addEventListener('click', () => {
     const at = state.route ? state.route.distance / 2 : 40 * M_PER_MILE;
-    state.stops.push({ distance: at, minutes: 20 });
-    renderStops(); saveSettings();
+    state.stops.push({ distance: at, minutes: DEFAULT_STOP_MINUTES, label: '', fromRoute: false });
+    state.stops.sort((a, b) => a.distance - b.distance);
+    renderStops(); saveSettings(); replanIfPlanned();
+  });
+
+  $('restoreStops').addEventListener('click', () => {
+    state.stops = (state.routeStops || []).map((x) => ({ ...x }));
+    renderStops(); saveSettings(); replanIfPlanned();
   });
 
   $('planBtn').addEventListener('click', () => runPlan());
@@ -275,33 +280,81 @@ function applySettingsToInputs() {
 function renderStops() {
   const list = $('stopList');
   list.innerHTML = '';
+
+  if (state.stops.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'muted small';
+    empty.textContent = state.route
+      ? 'No stops. Every mile is ridden straight through.'
+      : 'Load a route and any waypoints you named in Strava arrive here as stops.';
+    list.appendChild(empty);
+  }
+
   state.stops.forEach((stop, idx) => {
     const row = document.createElement('div');
-    row.className = 'stop-row';
+    row.className = 'stop-row' + (stop.fromRoute ? ' stop-row--route' : '');
     const atUnits = fmt.distanceValue(stop.distance).toFixed(1);
     row.innerHTML = `
-      <input type="number" step="0.5" min="0" value="${atUnits}"
+      <input class="stop-label" type="text" value="${escapeHtml(stop.label || '')}"
+             placeholder="Stop" aria-label="Stop name">
+      <input class="stop-at" type="number" step="0.5" min="0" value="${atUnits}"
              aria-label="Stop distance" title="At ${fmt.distanceUnit}">
-      <input type="number" step="5" min="0" value="${stop.minutes}"
+      <input class="stop-min" type="number" step="5" min="0" value="${stop.minutes}"
              aria-label="Stop minutes" title="Minutes">
-      <button class="ghost" aria-label="Remove stop">✕</button>`;
-    const [distEl, minEl, delEl] = row.children;
+      <button class="ghost" aria-label="Remove stop" title="Remove">✕</button>`;
+    const [labelEl, distEl, minEl, delEl] = row.children;
+
+    labelEl.addEventListener('change', () => {
+      state.stops[idx].label = labelEl.value.trim();
+      saveSettings();
+    });
     distEl.addEventListener('change', () => {
       const v = parseFloat(distEl.value);
       if (Number.isFinite(v)) {
         state.stops[idx].distance = state.units === 'imperial' ? v * M_PER_MILE : v * 1000;
         saveSettings();
+        replanIfPlanned();
       }
     });
     minEl.addEventListener('change', () => {
       const v = parseFloat(minEl.value);
-      if (Number.isFinite(v)) { state.stops[idx].minutes = v; saveSettings(); }
+      if (Number.isFinite(v)) {
+        state.stops[idx].minutes = v;
+        saveSettings();
+        replanIfPlanned();
+      }
     });
     delEl.addEventListener('click', () => {
-      state.stops.splice(idx, 1); renderStops(); saveSettings();
+      state.stops.splice(idx, 1);
+      renderStops();
+      saveSettings();
+      replanIfPlanned();
     });
     list.appendChild(row);
   });
+
+  // Only offered once the route's own stops have actually been changed, so it
+  // is a way back rather than a button that does nothing.
+  const restore = $('restoreStops');
+  if (restore) {
+    const routeStops = state.routeStops || [];
+    restore.classList.toggle('hidden', routeStops.length === 0 || sameStops(state.stops, routeStops));
+    restore.textContent = `Restore ${routeStops.length} stop${routeStops.length === 1 ? '' : 's'} from the route`;
+  }
+}
+
+function sameStops(a, b) {
+  if (a.length !== b.length) return false;
+  return a.every((s, i) => Math.abs(s.distance - b[i].distance) < 1
+    && s.minutes === b[i].minutes && (s.label || '') === (b[i].label || ''));
+}
+
+/**
+ * A stop changes every time after it, so the numbers on screen are wrong the
+ * moment one is edited. Re-run rather than leave a stale plan showing.
+ */
+function replanIfPlanned() {
+  if (state.plan) runPlan();
 }
 
 // ------------------------------------------------------------- route sources
@@ -409,9 +462,15 @@ async function loadStravaRoute(meta) {
   clearError();
   try {
     busy(`Loading “${meta.name}”…`);
-    const gpx = await strava.routeGpx(meta.id);
+    // export_gpx carries the track and nothing else, so the waypoints come
+    // from the route detail. A failure there must not cost you the route.
+    const [gpx, waypoints] = await Promise.all([
+      strava.routeGpx(meta.id),
+      strava.routeWaypoints(meta.id).catch(() => []),
+    ]);
     const route = parseRouteFile(gpx, meta.name);
     route.name = meta.name;
+    route.waypoints = waypoints;
     await adoptRoute(route);
   } catch (e) {
     showError(`Could not load that route: ${e.message}`);
@@ -437,6 +496,13 @@ async function adoptRoute(route) {
   state.route = route;
   state.plan = null;
   state.locations = null;
+
+  // The stops you already marked on the route are the starting point, every
+  // time a route is loaded. Carrying the previous route's stops over would be
+  // worse than useless — they would be at the wrong miles.
+  state.routeStops = waypointsToStops(route.waypoints || [], route.track);
+  state.stops = state.routeStops.map((s2) => ({ ...s2 }));
+  saveSettings();
 
   // Times are shown in the route's own zone, which matters the moment you
   // plan a ride away from home.

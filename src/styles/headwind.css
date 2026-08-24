@@ -81,7 +81,7 @@
 .headwind .route-summary { margin-top: 10px; font-size: 13px; }
 .headwind .route-summary b { font-weight: 600; }
 .headwind .stop-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
-.headwind .stop-row { display: flex; gap: 6px; align-items: center; }
+.headwind .stop-row { display: grid; grid-template-columns: 1fr 62px 54px auto; gap: 6px; align-items: center; }
 .headwind .stop-row input { width: 100%; padding: 6px 8px; font: inherit; font-size: 13px;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
 .headwind .stop-row button { padding: 5px 9px; line-height: 1; }
@@ -237,3 +237,16 @@
 /* The busy bar is fixed to the viewport, so it would otherwise show through
    while the trainer tab is in front. */
 .pane[hidden] .busy { display: none !important; }
+
+
+/* --- stops ---------------------------------------------------------------- */
+
+.headwind .stop-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+
+/* A stop that came off the route is marked, so it is obvious which ones you
+   placed in Strava and which you added here. */
+.headwind .stop-row--route { border-left: 2px solid var(--accent); padding-left: 6px; margin-left: -8px; }
+
+.headwind .stop-row input.stop-label { text-align: left; }
+.headwind .stop-row input.stop-at,
+.headwind .stop-row input.stop-min { text-align: right; font-variant-numeric: tabular-nums; }

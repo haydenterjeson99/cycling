@@ -5,6 +5,11 @@ import { windColour, precipColour } from './format.js';
 import { compass, M_PER_MILE, windToBearing } from './geo.js';
 import { palette } from '../../lib/palette.js';
 
+function escapeHtml(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
 const TILES_DARK = 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png';
 const ATTRIB =
@@ -264,8 +269,8 @@ export class RideMap {
         fillColor: palette.accent, fillOpacity: 1,
       })
         .bindTooltip(
-          `Stop · ${stop.minutes} min<br>Mile ${(stop.distance / M_PER_MILE).toFixed(1)} · ` +
-          `${fmt.clock(p.time)}`,
+          `<b>${escapeHtml(stop.label || 'Stop')}</b> · ${stop.minutes} min<br>` +
+          `Mile ${(stop.distance / M_PER_MILE).toFixed(1)} · ${fmt.clock(p.time)}`,
           { direction: 'top' },
         )
         .addTo(this.markerLayer);

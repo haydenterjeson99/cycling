@@ -194,6 +194,31 @@ now a second opinion rather than the only one. Without it the app asks
 "Summarise the cause" and "Second read on the week" controls out of the UI.
 Notes already summarised stay visible. Everything else is unaffected.
 
+### Stops come off the route
+
+Custom waypoints you dropped in Strava arrive as stops, by name, at the mile you
+put them. `export_gpx` carries the track and nothing else, so they come from the
+route detail's `waypoints`, each of which gives a title and
+`distance_into_route` in metres — no coordinate guessing. A dropped GPX file
+gets the same treatment from its `<wpt>` elements, snapped to the nearest point
+on the track.
+
+The break length is guessed from what you called it: `COFFEE RYE` is twenty
+minutes, `Water fountain` five, `Lunch` twenty-five. Waypoints that mark
+something rather than pause for it — "sharp left", "gravel starts", a segment
+marker — estimate to zero and are dropped, because a stop that costs no time
+isn't a stop and listing it would only teach you to ignore the list.
+
+Everything is editable: rename, move, change the length, remove, or add one of
+your own, and the forecast re-runs. Stops are not persisted across routes — the
+last route's miles are the wrong miles — and once you have changed them a
+button appears to put the route's own back.
+
+This matters more than it looks. Stopped time is usually the largest single
+error in the whole forecast: twenty minutes over a coffee at mile 36 moves every
+sample point after it twenty minutes later, and on a summer afternoon that is a
+different sky.
+
 ### Signing in once
 
 The Google access token is held in memory and never written to storage — it is

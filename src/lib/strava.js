@@ -85,6 +85,26 @@ export async function routeGpx(id) {
   return res.text();
 }
 
+/**
+ * The route detail, for the custom waypoints you dropped on it in Strava.
+ *
+ * These do not come through `export_gpx` — that carries the track and nothing
+ * else — so the waypoints need their own call. Each one gives a title, and
+ * `distance_into_route` in metres, which is exactly the anchor a stop needs, so
+ * nothing has to be inferred from coordinates.
+ */
+export async function routeWaypoints(id) {
+  const raw = await (await call(`/routes/${id}`)).json();
+  return (raw.waypoints || []).map((w) => ({
+    title: (w.title || '').trim(),
+    description: (w.description || '').trim(),
+    categories: Array.isArray(w.categories) ? w.categories : [],
+    distance: Number(w.distance_into_route),
+    lat: Array.isArray(w.latlng) ? w.latlng[0] : null,
+    lon: Array.isArray(w.latlng) ? w.latlng[1] : null,
+  })).filter((w) => Number.isFinite(w.distance));
+}
+
 // Recent rides, used to calibrate the power model. Ninety days is long enough
 // to cover a range of terrain and short enough to reflect current fitness.
 export async function recentActivities({ days = 120, pages = 3 } = {}) {
