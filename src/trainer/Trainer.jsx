@@ -5,7 +5,7 @@ import Review from './components/Review.jsx';
 import * as gcal from './lib/gcal.js';
 import { parseEvents } from './lib/parse.js';
 import { summarise, mondayOf, addDays, todayISO, floorScenarios } from './lib/week.js';
-import { buildPatch } from './lib/edit.js';
+import { buildPatch, mergeGeneratedEvent } from './lib/edit.js';
 import { summariseNote } from './lib/proxy.js';
 import StravaConnect from '../components/StravaConnect.jsx';
 import { loadPrefs, savePrefs } from './lib/storage.js';
@@ -27,6 +27,10 @@ function fmtRange(a, b) {
 
 export default function Trainer({ strava, claude }) {
   const [signedIn, setSignedIn] = useState(gcal.isSignedIn());
+  // Someone who has connected before gets picked back up silently, so the
+  // first thing they see is this week rather than a button they already
+  // pressed. Only a genuinely new browser waits on the consent screen.
+  const [resuming, setResuming] = useState(() => !gcal.isSignedIn() && gcal.hasConnectedBefore());
   const [weekStart, setWeekStart] = useState(() => mondayOf(todayISO()));
   const [model, setModel] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -36,6 +40,15 @@ export default function Trainer({ strava, claude }) {
   const [tab, setTab] = useState('week');
 
   useEffect(() => gcal.onAuthChange(setSignedIn), []);
+
+  useEffect(() => {
+    let live = true;
+    if (!resuming) return undefined;
+    gcal.resume().finally(() => { if (live) setResuming(false); });
+    return () => { live = false; };
+    // Startup only: re-running this on every auth change would fight signOut.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => savePrefs(prefs), [prefs]);
 
   const configured = GOOGLE_CLIENT_ID && CALENDAR_ID;
@@ -103,6 +116,20 @@ export default function Trainer({ strava, claude }) {
     else await gcal.insertEvent(body);
   };
 
+  /**
+   * Write a generated week, updating what is already there.
+   *
+   * Each event carries a deterministic iCalUID, so Google refuses an insert of
+   * one the calendar already holds. That used to be treated as "already done"
+   * and skipped, which made a written week permanently frozen: changing how a
+   * session is generated had no effect on any week that existed. Now the
+   * refusal is a signal to find that event and patch it, so regenerating a week
+   * actually revises it.
+   *
+   * What it must not revise is what happened. The `[trainer]` block carries
+   * completion, actuals and notes, and those belong to the rider rather than to
+   * the generator, so they are lifted off the existing event and put back on.
+   */
   const onWriteWeek = async (events) => {
     for (const ev of events) {
       // Sequential on purpose: Calendar rate-limits bursts, and a half-written
@@ -110,10 +137,10 @@ export default function Trainer({ strava, claude }) {
       try {
         await gcal.insertEvent(ev);
       } catch (err) {
-        // Each event carries a deterministic iCalUID, so Google refuses one that
-        // is already on the calendar. That is a retry after a failed write
-        // finding its own earlier work, not an error — skip it and carry on.
         if (err.status !== 409) throw err;
+        const existing = await gcal.findByUid(ev.iCalUID);
+        if (!existing) throw err;
+        await gcal.patchEvent(existing.id, mergeGeneratedEvent(ev, existing));
       }
     }
   };
@@ -133,8 +160,14 @@ export default function Trainer({ strava, claude }) {
     return (
       <main className="shell centered">
         <h1>Trainer</h1>
-        <p className="quiet">Block 1 — the only question on Sunday is whether you cleared the floor.</p>
-        <button className="btn btn-primary" onClick={signIn}>Connect Google Calendar</button>
+        {resuming ? (
+          <p className="quiet">Picking up where you left off</p>
+        ) : (
+          <>
+            <p className="quiet">Block 1 — the only question on Sunday is whether you cleared the floor.</p>
+            <button className="btn btn-primary" onClick={signIn}>Connect Google Calendar</button>
+          </>
+        )}
         {error && <p className="error">{error}</p>}
       </main>
     );

@@ -284,6 +284,12 @@ export default function Review({ week, onWriteWeek, onSaveReview, strava, claude
               {busy ? 'Writing' : `Write ${plan.sessions.length} events to Training`}
             </button>
           )}
+          {step === 'planned' && (
+            <p className="quiet small">
+              Sessions already on the calendar for this week are revised in place, not duplicated.
+              Anything you marked done, and any note you wrote, is kept.
+            </p>
+          )}
           {step === 'written' && <p className="good">Written to the Training calendar.</p>}
         </div>
       )}

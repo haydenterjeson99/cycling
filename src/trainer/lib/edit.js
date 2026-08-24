@@ -3,7 +3,7 @@
 // The title carries distance and duration, so editing either has to rewrite the
 // title as well — otherwise the parser and the card would disagree on reload.
 
-import { withMeta } from './meta.js';
+import { parseMeta, withMeta } from './meta.js';
 import { TIMEZONE } from '../config.js';
 
 const hm = (mins) => `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
@@ -71,5 +71,30 @@ export function buildPatch(session, edits) {
   if (edits.meta?.status === 'skipped') patch.transparency = 'transparent';
   if (edits.meta?.status === 'done' && !session.contingency) patch.transparency = 'opaque';
 
+  return patch;
+}
+
+/**
+ * Merge a freshly generated event over one already on the calendar.
+ *
+ * Regenerating a week has to be able to revise it — a session whose start time
+ * changed in the generator is worthless if the event on the calendar keeps the
+ * old one. But the `[trainer]` block is not the generator's to rewrite: it
+ * carries completion, actuals and the note explaining a miss, all of which
+ * belong to the rider. So the body is replaced and that block is carried over.
+ *
+ * `iCalUID` is dropped because Google will not accept a change to it, and
+ * finding this event is what it was for.
+ */
+export function mergeGeneratedEvent(generated, existing) {
+  const { iCalUID, ...patch } = generated;
+  const meta = parseMeta(existing?.description || '');
+  const worthKeeping = meta.status !== 'planned'
+    || meta.actualMi != null
+    || meta.actualMin != null
+    || Boolean(meta.note)
+    || Boolean(meta.why)
+    || Boolean(meta.stravaId);
+  if (worthKeeping) patch.description = withMeta(generated.description, meta);
   return patch;
 }

@@ -5,6 +5,8 @@ import {
   generateWeek, toCalendarEvents, reconcile, buildScorecard, homeBy,
 } from '../src/trainer/lib/review.js';
 import { buildReviewEvent, parseReviewDoc, reviewUid } from '../src/trainer/lib/reviewDoc.js';
+import { mergeGeneratedEvent } from '../src/trainer/lib/edit.js';
+import { parseMeta } from '../src/trainer/lib/meta.js';
 import { reviewNarrative } from '../src/trainer/lib/narrative.js';
 import { weekdayWindowFor, WEEKDAY_WINDOWS } from '../src/trainer/config.js';
 import { WEEK_01_EVENTS } from './fixtures/week-01.js';
@@ -192,5 +194,66 @@ describe('the review lives on the calendar', () => {
     expect(parseReviewDoc('[trainer-review]\nnot json\n[/trainer-review]')).toBeNull();
     expect(parseReviewDoc('nothing here')).toBeNull();
     expect(parseReviewDoc('[trainer-review]\n{"v":1}\n[/trainer-review]')).toBeNull();
+  });
+});
+
+// ------------------------------------------------- regenerating a live week
+
+describe('rewriting a week that is already on the calendar', () => {
+  const plan = generateWeek(2, { lastThirdRide: 'Rapha Thursday Night Delight' });
+  const spin = toCalendarEvents(plan).find((e) => /Recovery Spin/.test(e.summary));
+
+  // The old Wednesday event, written before the midday rule existed.
+  const onCalendar = {
+    id: 'evt-old',
+    summary: 'Recovery Spin — 13 mi / 0:55 · RPE 2 · PROSPECT PARK',
+    description: 'WEEK 2 · BLOCK 1 · Day 3\n\n- Start: 12:15pm\n- Duration: 0:55',
+    start: { dateTime: '2026-08-26T12:15:00-04:00' },
+  };
+
+  it('carries the new start time over the old one', () => {
+    const patch = mergeGeneratedEvent(spin, onCalendar);
+    expect(patch.start.dateTime).toContain('T07:00');
+    expect(patch.description).toMatch(/- Start: 7:00am/);
+    expect(patch.description).toMatch(/- Home by: 7:55am/);
+    expect(patch.description).not.toMatch(/12:15pm/);
+  });
+
+  it('never tries to change the uid, which Google refuses', () => {
+    expect(mergeGeneratedEvent(spin, onCalendar)).not.toHaveProperty('iCalUID');
+  });
+
+  it('leaves a fresh event alone rather than bolting an empty block on', () => {
+    const patch = mergeGeneratedEvent(spin, onCalendar);
+    expect(patch.description).not.toMatch(/\[trainer\]/);
+  });
+
+  // The generator owns the plan. It does not own what happened.
+  it('keeps completion, actuals and notes written by the rider', () => {
+    const ridden = {
+      ...onCalendar,
+      description: `${onCalendar.description}\n\n[trainer]\nstatus=done\nactualMi=14.2\nnote=felt good\nwhy=\n[/trainer]`,
+    };
+    const patch = mergeGeneratedEvent(spin, ridden);
+    expect(patch.description).toMatch(/- Start: 7:00am/);
+    const meta = parseMeta(patch.description);
+    expect(meta.status).toBe('done');
+    expect(meta.actualMi).toBe(14.2);
+    expect(meta.note).toBe('felt good');
+  });
+
+  it('keeps a skip and its reason', () => {
+    const skipped = {
+      ...onCalendar,
+      description: `${onCalendar.description}\n\n[trainer]\nstatus=skipped\nwhy=work ran late\n[/trainer]`,
+    };
+    const meta = parseMeta(mergeGeneratedEvent(spin, skipped).description);
+    expect(meta.status).toBe('skipped');
+    expect(meta.why).toBe('work ran late');
+  });
+
+  it('survives an event with no description at all', () => {
+    expect(() => mergeGeneratedEvent(spin, { id: 'x' })).not.toThrow();
+    expect(mergeGeneratedEvent(spin, { id: 'x' }).description).toBe(spin.description);
   });
 });

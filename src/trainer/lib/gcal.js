@@ -1,17 +1,48 @@
 // Google Calendar, straight from the browser.
 //
 // Google Identity Services token flow: needs only the OAuth *client ID*, which
-// is not a secret, so this works on a static host with no backend. Tokens are
-// held in memory and never persisted.
+// is not a secret, so this works on a static host with no backend.
+//
+// The access token is held in memory and never written to storage. It is a
+// bearer credential for a calendar; an hour of convenience is not worth
+// leaving one at rest where any script on the origin can read it.
+//
+// That used to mean clicking Connect on every single load. It does not now,
+// because a token is not the only way to survive a reload: Google already
+// holds the session and the granted consent, so `prompt: 'none'` mints a fresh
+// token with no popup and no interaction. `resume()` does that on startup, and
+// a timer repeats it before the hour is up. The button is only ever shown to
+// someone who has genuinely never connected, or whose consent was revoked.
 
 import { GOOGLE_CLIENT_ID, CALENDAR_ID, GOOGLE_SCOPE } from '../config.js';
 
 const API = 'https://www.googleapis.com/calendar/v3';
 
+// Not the token — just the fact that consent was granted once on this device,
+// so startup knows whether to attempt a silent resume or offer the button.
+const CONNECTED_KEY = 'trainer.gcal.connected.v1';
+
 let accessToken = null;
 let expiresAt = 0;
 let tokenClient = null;
+let renewTimer = null;
 const listeners = new Set();
+
+function remember(connected) {
+  try {
+    if (connected) localStorage.setItem(CONNECTED_KEY, '1');
+    else localStorage.removeItem(CONNECTED_KEY);
+  } catch { /* private mode */ }
+}
+
+/** Has this browser ever completed the consent screen? */
+export function hasConnectedBefore() {
+  try {
+    return localStorage.getItem(CONNECTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function onAuthChange(fn) {
   listeners.add(fn);
@@ -32,6 +63,11 @@ export function signOut() {
   }
   accessToken = null;
   expiresAt = 0;
+  clearTimeout(renewTimer);
+  renewTimer = null;
+  // Signing out has to clear this, or startup would silently sign straight
+  // back in and the button would appear not to work.
+  remember(false);
   emit();
 }
 
@@ -69,6 +105,8 @@ export async function signIn(interactive = true) {
         if (resp.error) return reject(new Error(resp.error_description || resp.error));
         accessToken = resp.access_token;
         expiresAt = Date.now() + (Number(resp.expires_in || 3600) - 60) * 1000;
+        remember(true);
+        scheduleRenew();
         emit();
         resolve(accessToken);
       },
@@ -78,7 +116,42 @@ export async function signIn(interactive = true) {
   });
 }
 
+/**
+ * Renew a minute before the token dies, so a session left open overnight does
+ * not fail its next write with a 401.
+ */
+function scheduleRenew() {
+  clearTimeout(renewTimer);
+  const wait = expiresAt - Date.now() - 60_000;
+  if (wait <= 0) return;
+  renewTimer = setTimeout(() => {
+    signIn(false).catch(() => { /* the next call will prompt if it has to */ });
+  }, wait);
+}
+
+/**
+ * Try to pick the session back up without showing anything. Returns whether it
+ * worked. Safe to call when never connected — it just returns false.
+ */
+export async function resume() {
+  if (isSignedIn()) return true;
+  if (!GOOGLE_CLIENT_ID || !hasConnectedBefore()) return false;
+  try {
+    await signIn(false);
+    return true;
+  } catch {
+    // Consent revoked, or no Google session in this browser. Fall back to the
+    // button rather than throwing a startup error at someone.
+    return false;
+  }
+}
+
 async function call(path, { method = 'GET', body, params } = {}) {
+  // Silent first: an expired token is the normal case, not an event worth
+  // interrupting somebody for.
+  if (!isSignedIn() && hasConnectedBefore()) {
+    await signIn(false).catch(() => {});
+  }
   if (!isSignedIn()) await signIn(true);
 
   const url = new URL(API + path);
@@ -142,6 +215,20 @@ export function insertEvent(event) {
     body: event,
     params: { sendUpdates: 'none' },
   });
+}
+
+/**
+ * The one event carrying this iCalUID, or null.
+ *
+ * Generated sessions carry a deterministic uid, which is what makes writing a
+ * week safe to retry. It is also the only way to find an event again from a
+ * plan, since the plan has no idea what event id Google handed out.
+ */
+export async function findByUid(iCalUID) {
+  const page = await call(`/calendars/${cal()}/events`, {
+    params: { iCalUID, singleEvents: true, maxResults: 2, showDeleted: false },
+  });
+  return (page.items || [])[0] || null;
 }
 
 export function deleteEvent(eventId) {

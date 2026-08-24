@@ -194,6 +194,31 @@ now a second opinion rather than the only one. Without it the app asks
 "Summarise the cause" and "Second read on the week" controls out of the UI.
 Notes already summarised stay visible. Everything else is unaffected.
 
+### Signing in once
+
+The Google access token is held in memory and never written to storage — it is
+a bearer credential for a calendar, and an hour of convenience is not worth
+leaving one at rest where any script on the origin can read it.
+
+That does not mean pressing Connect on every load. Google already holds the
+session and the granted consent, so `prompt: 'none'` mints a fresh token with
+no popup: the app does that on startup and again on a timer before the hour is
+up. All that is stored locally is a flag saying consent was granted once on
+this device, which is what tells startup whether to resume quietly or offer the
+button. Signing out clears it, or the button would appear not to work.
+
+### Regenerating a week revises it
+
+Generated events carry a deterministic `iCalUID`, so Google refuses an insert of
+one already on the calendar. That refusal used to be read as "already done" and
+skipped, which froze any week that existed — changing how a session is generated
+had no effect on a week already written. The refusal is now a signal to find
+that event and patch it.
+
+What it does not overwrite is what happened. The `[trainer]` block carrying
+completion, actuals and notes belongs to the rider rather than the generator, so
+it is lifted off the existing event and put back on.
+
 ## Security
 
 The Strava client secret and the Anthropic key live only in the deployment's
