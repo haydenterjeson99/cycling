@@ -4,6 +4,7 @@ import { summariseWeek } from '../lib/proxy.js';
 import { activitiesBetween } from '../../lib/strava.js';
 import StravaConnect from '../../components/StravaConnect.jsx';
 import { addDays } from '../lib/week.js';
+import { reviewNarrative, outlookNarrative } from '../lib/narrative.js';
 import { PARKS } from '../config.js';
 
 const DAY = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -162,6 +163,11 @@ export default function Review({ week, onWriteWeek, strava, claude }) {
             </tbody>
           </table>
 
+          <div className="narrative">
+            <h3>What happened</h3>
+            {reviewNarrative(c, { bedtimeHit }).map((para) => <p key={para}>{para}</p>)}
+          </div>
+
           {c.missed.length > 0 && (
             <div className="missed">
               <h3>Missed</h3>
@@ -191,7 +197,7 @@ export default function Review({ week, onWriteWeek, strava, claude }) {
           {claude.configured && (
             <div className="explain-row">
               <button className="btn btn-quiet" onClick={explain} disabled={busy}>
-                {busy ? 'Thinking' : 'Read the week'}
+                {busy ? 'Thinking' : 'Second read on the week'}
               </button>
               {prose && <p className="why">{prose}</p>}
             </div>
@@ -212,9 +218,10 @@ export default function Review({ week, onWriteWeek, strava, claude }) {
             {plan.totals.bikeMi} bike mi / {plan.totals.runMi} run mi · floor {plan.targets.floor} · target {plan.targets.target}
             {plan.totals.overTarget > 0 && ` · ${plan.totals.overTarget} over target`}
           </p>
-          <ul className="rotation-notes">
-            {plan.rotation.notes.map((n) => <li key={n}>{n}</li>)}
-          </ul>
+          <div className="narrative">
+            <h3>What's coming</h3>
+            {outlookNarrative(plan, c).map((para) => <p key={para}>{para}</p>)}
+          </div>
           <ul className="plan-list">
             {plan.sessions.map((s) => (
               <li key={`${s.name}-${s.date}`} className={s.contingency ? 'quiet' : ''}>

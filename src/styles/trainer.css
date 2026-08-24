@@ -250,3 +250,16 @@
   text-decoration: none; display: inline-block;
 }
 .trainer .btn-strava:hover { background: var(--strava); filter: brightness(1.06); border-color: transparent; }
+
+/* --- the written review -------------------------------------------------- */
+
+/* Prose, not a dashboard. Measure is capped where the eye wants it rather than
+   at the shell width, and the paragraphs are separated by space instead of
+   rules so the block reads as one voice. */
+.trainer .narrative { margin: 20px 0 4px; }
+.trainer .narrative p {
+  margin: 0 0 12px; font-size: 15px; line-height: 1.6;
+  color: var(--text-soft); max-width: 62ch;
+}
+.trainer .narrative p:last-child { margin-bottom: 0; }
+.trainer .narrative p:first-of-type { color: var(--text); }

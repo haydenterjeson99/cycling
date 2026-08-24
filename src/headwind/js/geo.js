@@ -151,3 +151,17 @@ const COMPASS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW',
 export function compass(deg) {
   return COMPASS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
 }
+
+/**
+ * The compass bearing a wind arrow should point along.
+ *
+ * Meteorological wind direction is the direction the wind blows *from*; an
+ * arrow is far easier to read pointing the way the air is actually going,
+ * because that is the way it pushes you. Both renderers call this, and both
+ * must draw a glyph that points NORTH at zero rotation — a glyph that points
+ * south with this bearing applied is off by exactly half a turn and will show
+ * a tailwind as an arrow in your face.
+ */
+export function windToBearing(windFromDeg) {
+  return ((windFromDeg % 360) + 540) % 360;
+}

@@ -4,6 +4,7 @@
 
 import { windColour, precipColour } from './format.js';
 import { palette, inkAlpha } from '../../lib/palette.js';
+import { windToBearing } from './geo.js';
 
 function setupCanvas(canvas) {
   const dpr = window.devicePixelRatio || 1;
@@ -238,7 +239,7 @@ export function renderTimeline(container, plan, fmt) {
       <div class="tl-time">${fmt.clock(p.time)}</div>
       <div class="tl-mile">${fmt.distanceValue(p.dist).toFixed(0)} ${fmt.distanceUnit}</div>
       <div class="tl-temp">${fmt.temp(p.temp)}</div>
-      <div class="tl-wind"><span class="tl-arrow" style="transform:rotate(${(p.windDir + 180) % 360}deg)">↑</span>
+      <div class="tl-wind"><span class="tl-arrow" style="transform:rotate(${windToBearing(p.windDir)}deg)">↑</span>
         ${Math.round(fmt.speedValue(p.wind ?? 0))}</div>
       <div class="tl-head">${headLabel(p.head, fmt)}</div>
       <div class="tl-rain">${p.precipProb != null ? `${Math.round(p.precipProb)}%` : '—'}</div>`;

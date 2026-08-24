@@ -158,13 +158,28 @@ most common way this deployment appears broken.
 
 ---
 
+### The weekly review writes itself, without a key
+
+The Review tab scores the week just gone, then generates the next one. Both
+halves are explained in prose by `src/trainer/lib/narrative.js`, which is
+arithmetic rather than a model call — free, instant, offline, and identical for
+the same week every time, which is what makes a pattern across weeks visible.
+
+It leads with the floor and the size of the margin, names which constraint gave
+way (group rides first, since somebody else scheduling them is what holds a week
+together), draws the Sunday-lights-out to Monday-morning chain when it breaks,
+and quotes your own recorded reasons back rather than reinterpreting them. The
+outlook does the same for the week ahead: volume against the floor, whatever the
+rotation engine decided and why, which rides are load-bearing, and the 80/20
+split when the group rides push past it.
+
 ### The summariser is optional
 
-It is the only thing here that costs money per use. Without `ANTHROPIC_API_KEY`
-the app asks `/api/claude` once on load, gets `configured: false`, and leaves
-the "Summarise the cause" and "Read the week" controls out of the UI entirely.
-Notes already summarised stay visible. Everything else — the week view, the
-scorecard, the rotation engine, the whole of Headwind — is unaffected.
+`ANTHROPIC_API_KEY` is the only thing here that costs money per use, and it is
+now a second opinion rather than the only one. Without it the app asks
+`/api/claude` once on load, gets `configured: false`, and leaves the
+"Summarise the cause" and "Second read on the week" controls out of the UI.
+Notes already summarised stay visible. Everything else is unaffected.
 
 ## Security
 

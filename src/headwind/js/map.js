@@ -2,7 +2,7 @@
 // wind arrows at each forecast point and NWS alert polygons on top.
 
 import { windColour, precipColour } from './format.js';
-import { compass, M_PER_MILE } from './geo.js';
+import { compass, M_PER_MILE, windToBearing } from './geo.js';
 import { palette } from '../../lib/palette.js';
 
 const TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
@@ -190,7 +190,7 @@ export class RideMap {
       if (p.wind == null) continue;
       const colour = windColour(p.head);
       // Arrow points the way the wind is going, not where it comes from.
-      const heading = (p.windDir + 180) % 360;
+      const heading = windToBearing(p.windDir);
       const mph = fmt.speedValue(p.wind);
 
       const icon = L.divIcon({
@@ -200,7 +200,7 @@ export class RideMap {
         html: `
           <div class="wind-arrow__inner" style="--c:${colour}">
             <svg viewBox="0 0 40 40" style="transform:rotate(${heading}deg)">
-              <path d="M20 5 L20 33 M20 33 L14 25 M20 33 L26 25"
+              <path d="M20 33 L20 5 M20 5 L14 13 M20 5 L26 13"
                     stroke="${colour}" stroke-width="3.4" fill="none"
                     stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
