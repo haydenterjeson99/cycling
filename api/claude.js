@@ -59,6 +59,15 @@ function buildPrompt(p) {
 }
 
 export default async function handler(req, res) {
+  // The summariser is optional: it is the only thing here that costs money per
+  // use, and the app is fully usable without it. A GET lets the front end ask
+  // whether this deployment has a key, so it can leave the feature out
+  // entirely rather than offering a button that fails when pressed.
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ configured: Boolean(process.env.ANTHROPIC_API_KEY) });
+    return;
+  }
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

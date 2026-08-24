@@ -25,7 +25,7 @@ function fmtRange(a, b) {
   return `${f(a)} – ${f(b)}`;
 }
 
-export default function Trainer({ strava }) {
+export default function Trainer({ strava, claude }) {
   const [signedIn, setSignedIn] = useState(gcal.isSignedIn());
   const [weekStart, setWeekStart] = useState(() => mondayOf(todayISO()));
   const [model, setModel] = useState(null);
@@ -213,6 +213,7 @@ export default function Trainer({ strava }) {
                       onToggle={() => setPrefs((p) => ({ ...p, expandedId: p.expandedId === item.id ? null : item.id }))}
                       onSave={onSave}
                       onSummarise={onSummarise}
+                      canSummarise={claude.configured}
                     />
                   )
                 ))}
@@ -265,7 +266,13 @@ export default function Trainer({ strava }) {
       )}
 
       {week && tab === 'review' && (
-        <Review key={week.weekStart} week={week} onWriteWeek={onWriteWeek} strava={strava} />
+        <Review
+          key={week.weekStart}
+          week={week}
+          onWriteWeek={onWriteWeek}
+          strava={strava}
+          claude={claude}
+        />
       )}
     </main>
   );

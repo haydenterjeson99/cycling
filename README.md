@@ -118,7 +118,7 @@ time, so a change to either needs a redeploy, not just a restart.
 | `VITE_CALENDAR_ID` | The `Training` calendar, not the primary one |
 | `STRAVA_CLIENT_ID` | From strava.com/settings/api |
 | `STRAVA_CLIENT_SECRET` | From strava.com/settings/api |
-| `ANTHROPIC_API_KEY` | For the note summariser |
+| `ANTHROPIC_API_KEY` | Optional — the note summariser. Leave it out and the feature is absent, not broken |
 | `ANTHROPIC_MODEL` | Optional, defaults to `claude-opus-5` |
 | `PUBLIC_ORIGIN` | Optional, only for a custom domain |
 
@@ -147,6 +147,14 @@ most common way this deployment appears broken.
 
 ---
 
+### The summariser is optional
+
+It is the only thing here that costs money per use. Without `ANTHROPIC_API_KEY`
+the app asks `/api/claude` once on load, gets `configured: false`, and leaves
+the "Summarise the cause" and "Read the week" controls out of the UI entirely.
+Notes already summarised stay visible. Everything else — the week view, the
+scorecard, the rotation engine, the whole of Headwind — is unaffected.
+
 ## Security
 
 The Strava client secret and the Anthropic key live only in the deployment's
@@ -167,4 +175,4 @@ shape, so neither can be turned into a general-purpose tunnel by a leaked URL.
 | Map tiles | CARTO / OpenStreetMap | none |
 | Routes, activities | Strava API v3 | yes |
 | Training week | Google Calendar API | yes |
-| Note summaries | Anthropic API | yes |
+| Note summaries | Anthropic API | optional |

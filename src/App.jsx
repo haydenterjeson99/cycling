@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Trainer from './trainer/Trainer.jsx';
 import Headwind from './headwind/Headwind.jsx';
 import { useStravaStatus } from './lib/useStrava.js';
+import { useClaudeStatus } from './lib/useClaude.js';
 
 const TAB_KEY = 'cycling.tab.v1';
 const TABS = [
@@ -29,6 +30,7 @@ export default function App() {
   const [tab, setTab] = useState(initialTab);
   const [stravaError, setStravaError] = useState(() => landing.get('strava_error'));
   const strava = useStravaStatus();
+  const claude = useClaudeStatus();
 
   // Headwind builds its DOM imperatively and holds the route, the plan and a
   // Leaflet instance in module state. Unmounting the tab would throw all of
@@ -75,7 +77,7 @@ export default function App() {
             </p>
           </div>
         )}
-        <Trainer strava={strava} />
+        <Trainer strava={strava} claude={claude} />
       </div>
 
       {headwindMounted && (

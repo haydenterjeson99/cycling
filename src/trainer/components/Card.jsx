@@ -27,7 +27,7 @@ function hmLabel(mins) {
   return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
 }
 
-export default function Card({ session: s, expanded, onToggle, onSave, onSummarise, busy }) {
+export default function Card({ session: s, expanded, onToggle, onSave, onSummarise, busy, canSummarise }) {
   const [edits, setEdits] = useState({});
   const [note, setNote] = useState(s.meta.note || '');
   const [why, setWhy] = useState(s.meta.why || '');
@@ -148,12 +148,16 @@ export default function Card({ session: s, expanded, onToggle, onSave, onSummari
             />
           </label>
 
-          <div className="explain-row">
-            <button className="btn btn-quiet" onClick={explain} disabled={thinking || !note.trim()}>
-              {thinking ? 'Thinking' : 'Summarise the cause'}
-            </button>
-            {why && <p className="why">{why}</p>}
-          </div>
+          {(canSummarise || why) && (
+            <div className="explain-row">
+              {canSummarise && (
+                <button className="btn btn-quiet" onClick={explain} disabled={thinking || !note.trim()}>
+                  {thinking ? 'Thinking' : 'Summarise the cause'}
+                </button>
+              )}
+              {why && <p className="why">{why}</p>}
+            </div>
+          )}
 
           <details className="raw">
             <summary>Session notes</summary>

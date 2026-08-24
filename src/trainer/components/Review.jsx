@@ -14,7 +14,7 @@ function isoDayOf(dateStr) {
   return n === 0 ? 7 : n;
 }
 
-export default function Review({ week, onWriteWeek, strava }) {
+export default function Review({ week, onWriteWeek, strava, claude }) {
   const [step, setStep] = useState('idle');
   const [result, setResult] = useState(null);
   const [prose, setProse] = useState('');
@@ -188,12 +188,14 @@ export default function Review({ week, onWriteWeek, strava }) {
             </div>
           )}
 
-          <div className="explain-row">
-            <button className="btn btn-quiet" onClick={explain} disabled={busy}>
-              {busy ? 'Thinking' : 'Read the week'}
-            </button>
-            {prose && <p className="why">{prose}</p>}
-          </div>
+          {claude.configured && (
+            <div className="explain-row">
+              <button className="btn btn-quiet" onClick={explain} disabled={busy}>
+                {busy ? 'Thinking' : 'Read the week'}
+              </button>
+              {prose && <p className="why">{prose}</p>}
+            </div>
+          )}
 
           {step === 'scored' && (
             <button className="btn btn-primary" onClick={build}>
