@@ -263,3 +263,12 @@
 }
 .trainer .narrative p:last-child { margin-bottom: 0; }
 .trainer .narrative p:first-of-type { color: var(--text); }
+
+/* When you are back through the door. On the card because it is the number
+   that decides whether a morning ride is possible at all, and reading it off
+   the calendar block would be wrong — that block starts before the alarm and
+   ends after the shower. */
+.trainer .card-home {
+  font-size: 12px; color: var(--faint); margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}

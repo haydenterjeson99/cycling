@@ -10,6 +10,7 @@
 
 import { GROUP_RIDE_TITLES, SESSION_TITLES, PARKS } from '../config.js';
 import { parseMeta, stripMeta } from './meta.js';
+import { parseReviewDoc } from './reviewDoc.js';
 
 const DAY_PREFIX = /^(MON|TUE|WED|THU|FRI|SAT|SUN):/;
 const SLEEP_PREFIX = /^Sleep\s*[—-]/;
@@ -52,6 +53,37 @@ export function parseDistanceMi(summary) {
 export function parseDurationMin(summary) {
   const m = /\/\s*(\d+):(\d{2})\b/.exec(summary || '');
   return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+}
+
+// "- Roll out: 5:55am" / "- Start: 12:15pm" / "- Home by: 8:03am"
+function parseClock(re, text) {
+  const m = re.exec(text || '');
+  if (!m) return null;
+  let h = parseInt(m[1], 10) % 12;
+  if (/pm/i.test(m[3])) h += 12;
+  return `${String(h).padStart(2, '0')}:${m[2]}`;
+}
+
+export const parseRollOut = (d) => parseClock(/-\s*(?:Roll out|Start):\s*(\d{1,2}):(\d{2})\s*(am|pm)/i, d);
+export const parseHomeBy = (d) => parseClock(/-\s*Home by:\s*(\d{1,2}):(\d{2})\s*(am|pm)/i, d);
+
+/**
+ * When he is expected back through the door.
+ *
+ * Generated events state it outright. Hand-built ones — Week 1 — do not, so it
+ * is derived from roll-out plus the door-to-door duration in the title. The
+ * calendar event's own end time is deliberately not used: it starts before the
+ * alarm and ends after the shower, so it is a time block rather than a ride.
+ */
+function homeByOf(description, durationMin, startIso) {
+  const explicit = parseHomeBy(description);
+  if (explicit) return explicit;
+  if (!durationMin) return null;
+  const roll = parseRollOut(description) || (startIso ? startIso.slice(11, 16) : null);
+  if (!roll) return null;
+  const [h, m] = roll.split(':').map(Number);
+  const total = h * 60 + m + durationMin;
+  return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
 export function parseRpe(text) {
@@ -138,6 +170,8 @@ export function toSession(ev) {
     discipline,
     distanceMi,
     durationMin: parseDurationMin(summary) ?? 0,
+    rollOut: parseRollOut(description),
+    homeBy: homeByOf(description, parseDurationMin(summary) ?? 0, ev.start?.dateTime || null),
     rpe,
     pace: parsePace(summary),
     park,
@@ -206,6 +240,7 @@ export function parseEvents(events = []) {
   const sessions = [];
   const imported = [];
   const sleep = [];
+  const reviews = [];
   const ignored = [];
 
   for (const ev of events) {
@@ -214,6 +249,15 @@ export function parseEvents(events = []) {
       case 'session': sessions.push(toSession(ev)); break;
       case 'imported': imported.push(toImported(ev)); break;
       case 'sleep': sleep.push(toSleep(ev)); break;
+      case 'review': {
+        // A review event with no readable payload is one of the old standing
+        // reminders, not a stored review. Ignore it rather than blanking the
+        // week's real review with it.
+        const doc = parseReviewDoc(ev.description || '');
+        if (doc) reviews.push({ id: ev.id, date: isoDate(ev), ...doc });
+        else ignored.push({ id: ev.id, title: ev.summary || '' });
+        break;
+      }
       default: ignored.push({ id: ev.id, title: ev.summary || '' });
     }
   }
@@ -222,5 +266,5 @@ export function parseEvents(events = []) {
   imported.sort((a, b) => (a.start || '').localeCompare(b.start || ''));
   sleep.sort((a, b) => (a.start || '').localeCompare(b.start || ''));
 
-  return { sessions, imported, sleep, ignored };
+  return { sessions, imported, sleep, reviews, ignored };
 }

@@ -106,6 +106,9 @@ export function summarise(model, weekStart) {
   const sessions = model.sessions.filter(inWeek);
   const imported = model.imported.filter(inWeek);
   const sleep = model.sleep.filter(inWeek);
+  // The review is stored on the Sunday of the week it is about, so it comes
+  // back with that week and never has to be re-run to be read.
+  const review = (model.reviews || []).filter(inWeek)[0] || null;
 
   const planned = sessions.filter((s) => s.countsAsPlanned);
   const contingency = sessions.filter((s) => !s.countsAsPlanned);
@@ -139,6 +142,7 @@ export function summarise(model, weekStart) {
     contingency,
     imported,
     sleep,
+    review,
 
     bikeMi: r1(bikeMi),
     runMi: r1(sum(run.map((s) => s.distanceMi))),

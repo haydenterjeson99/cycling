@@ -93,6 +93,7 @@ export default function Card({ session: s, expanded, onToggle, onSave, onSummari
             <span>{s.discipline === 'run' ? `${s.pace}/mi` : s.rpe ? `RPE ${s.rpe.lo === s.rpe.hi ? s.rpe.lo : `${s.rpe.lo}-${s.rpe.hi}`}` : ''}</span>
             {s.transitMi > 0 && <span className="quiet">{s.lapMi} lap + {s.transitMi} transit</span>}
           </div>
+          {s.homeBy && <div className="card-home">home by {clock(`T${s.homeBy}`)}</div>}
         </div>
         <div className={`card-status status-chip-${s.meta.status}`}>
           {s.meta.status === 'planned' ? '' : s.meta.status}

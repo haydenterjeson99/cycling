@@ -6,7 +6,7 @@
 // oscillation the whole plan exists to stop.
 
 import {
-  GROUP_RIDES, PARKS, TIMEZONE, LAP_SPEEDS,
+  GROUP_RIDES, PARKS, TIMEZONE, LAP_SPEEDS, WORK, toMinutes,
 } from '../config.js';
 import {
   addDays, isoDay, weekNumberFor, targetsFor, isRecoveryWeek, goodGuysParkFor,
@@ -253,10 +253,15 @@ export function generateWeek(weekNumber, opts = {}) {
   const has = (t) => sessions.some((s) => s.name === t);
   const scale = targets.isRecoveryWeek ? 0.7 : 1;
 
-  // Wednesday: recovery spin plus the first run. WFH, midday, RPE 2.
+  // Wednesday: recovery spin plus the first run. WFH, but the middle of a
+  // weekday is not available even then, so this runs before the day starts.
+  // Morning rather than evening because Wednesday already carries the first
+  // run at 5:45pm, and stacking both after work is how one of them gets
+  // dropped. RPE 2 is what makes a 7am start survivable the morning after
+  // Good Guys.
   sessions.push(makeSolo({
     name: 'Recovery Spin', date: addDays(monday, 2), park: 'prospect',
-    lapMi: Math.round(5 * scale), rpe: [2, 2], band: 'easy', startTime: '12:15', durationMin: 55,
+    lapMi: Math.round(5 * scale), rpe: [2, 2], band: 'easy', startTime: '07:00', durationMin: 55,
   }));
 
   const runEach = Math.round((targets.runTarget / 2) * 10) / 10;
@@ -418,6 +423,29 @@ function hm(mins) {
   return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
 }
 
+function addMinutes(hhmm, mins) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const total = h * 60 + m + mins;
+  return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/**
+ * When you are back through the door.
+ *
+ * Measured from roll-out, not from the calendar event's start: a group ride's
+ * event begins fifteen minutes before the alarm, and every `durationMin` in
+ * this file is door-to-door, so roll-out plus duration is the only pair that
+ * lines up. The event's end time is not this number either — it carries a
+ * further 40 minutes of shower and changeover so the block reserves honest
+ * time, which is exactly why the figure has to be written down rather than
+ * read off the calendar.
+ */
+export function homeBy(s) {
+  const start = s.rollOut || s.startTime;
+  if (!start || !s.durationMin) return null;
+  return addMinutes(start, s.durationMin);
+}
+
 function titleFor(s) {
   const bits = [`${s.name} — ${s.distanceMi} mi / ${hm(s.durationMin)}`];
   if (s.discipline === 'run') bits.push(`${s.pace}/mi`);
@@ -449,6 +477,8 @@ function descriptionFor(s, plan, dayIndex) {
     lines.push(`- Laps: ${r1(s.lapMi / PARKS[s.park].loopMi)} x ${PARKS[s.park].loopMi} mi loop`);
   }
   lines.push(`- Duration: ${hm(s.durationMin)}`);
+  const home = homeBy(s);
+  if (home) lines.push(`- Home by: ${fmt(home)}`);
   lines.push('');
 
   if (s.transitMi) {
@@ -460,7 +490,19 @@ function descriptionFor(s, plan, dayIndex) {
   lines.push('');
 
   if (s.needsCitiBike) {
-    lines.push('Citi Bike to work. Home 8:03am, out the door 8:48am, at your desk 8:58am — your normal arrival, so there is no lateness to pay back and the evening stays free.');
+    // Derived, not written down. These three times used to be a fixed sentence
+    // that disagreed with the computed home time by eight minutes the moment
+    // the ride's duration moved.
+    const back = home || s.rollOut;
+    const outTheDoor = addMinutes(back, WORK.bufferStandardMin);
+    const atDesk = addMinutes(outTheDoor, WORK.commuteCitiBikeMin);
+    const onTime = toMinutes(atDesk) <= toMinutes(WORK.normalArrival);
+    lines.push(
+      `Citi Bike to work. Home ${fmt(back)}, out the door ${fmt(outTheDoor)}, at your desk ${fmt(atDesk)}` +
+      (onTime
+        ? ' — your normal arrival, so there is no lateness to pay back and the evening stays free.'
+        : ` — that is past the ${fmt(WORK.normalArrival)} you normally walk in at, so the time comes back out of the evening.`),
+    );
     lines.push('');
     lines.push('Hold the pace. This is the only easy group ride you have. If the group goes, let it go.');
     lines.push('');

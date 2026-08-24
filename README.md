@@ -46,6 +46,8 @@ src/
     components/         Summary, Card, Review
     lib/                Calendar I/O, parsing, week maths, rotation engine
     config.js           The plan: blocks, floors, group rides, work schedule
+    lib/narrative.js    The review, in prose, generated locally
+    lib/reviewDoc.js    That review, as a calendar event
   headwind/
     Headwind.jsx        Markup; mounts the controller below
     js/                 Route, physics, weather, plan, map, charts
@@ -157,6 +159,17 @@ render the sign-in button with no useful error in the console — it is the sing
 most common way this deployment appears broken.
 
 ---
+
+### The review lives on the calendar
+
+Scoring a week writes it back as an all-day event on that week's Sunday, under
+a stable uid so re-running replaces rather than duplicates. Open a past week and
+the review is simply there — the scorecard re-rendered from a fenced JSON block,
+the prose readable by anyone looking at the calendar itself. Generating the next
+week patches the same event to add the outlook.
+
+The narrative is regenerated from the stored scorecard rather than read back as
+text, so improving `narrative.js` improves every week already written.
 
 ### The weekly review writes itself, without a key
 

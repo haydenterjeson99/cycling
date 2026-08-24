@@ -93,6 +93,16 @@ export default function Trainer({ strava, claude }) {
       : null,
   });
 
+  /**
+   * Upsert the one review event for a week. Patch when it is already there,
+   * insert when it is not — an insert of a uid the calendar already holds is
+   * refused with a 409, and re-running a review is meant to replace it.
+   */
+  const onSaveReview = async (body, existingId) => {
+    if (existingId) await gcal.patchEvent(existingId, body);
+    else await gcal.insertEvent(body);
+  };
+
   const onWriteWeek = async (events) => {
     for (const ev of events) {
       // Sequential on purpose: Calendar rate-limits bursts, and a half-written
@@ -151,7 +161,9 @@ export default function Trainer({ strava, claude }) {
         </div>
         <div className="tabs">
           <button className={tab === 'week' ? 'on' : ''} onClick={() => setTab('week')}>Week</button>
-          <button className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>Review</button>
+          <button className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>
+            Review{week?.review ? ' ·' : ''}
+          </button>
         </div>
       </header>
 
@@ -270,6 +282,7 @@ export default function Trainer({ strava, claude }) {
           key={week.weekStart}
           week={week}
           onWriteWeek={onWriteWeek}
+          onSaveReview={onSaveReview}
           strava={strava}
           claude={claude}
         />

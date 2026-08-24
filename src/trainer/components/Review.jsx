@@ -5,6 +5,7 @@ import { activitiesBetween } from '../../lib/strava.js';
 import StravaConnect from '../../components/StravaConnect.jsx';
 import { addDays } from '../lib/week.js';
 import { reviewNarrative, outlookNarrative } from '../lib/narrative.js';
+import { buildReviewEvent } from '../lib/reviewDoc.js';
 import { PARKS } from '../config.js';
 
 const DAY = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -15,18 +16,27 @@ function isoDayOf(dateStr) {
   return n === 0 ? 7 : n;
 }
 
-export default function Review({ week, onWriteWeek, strava, claude }) {
-  const [step, setStep] = useState('idle');
-  const [result, setResult] = useState(null);
+export default function Review({ week, onWriteWeek, onSaveReview, strava, claude }) {
+  // A review already written to the calendar IS the review. Opening a past week
+  // should show it, not offer to compute it again.
+  const saved = week.review;
+
+  const [step, setStep] = useState(saved ? 'scored' : 'idle');
+  const [result, setResult] = useState(saved
+    ? { card: saved.card, usedStrava: saved.usedStrava, matches: [], unplanned: [] }
+    : null);
   const [prose, setProse] = useState('');
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [savedAt, setSavedAt] = useState(saved ? 'calendar' : null);
 
   // The Sunday-night bedtime is the single point of failure for the Monday ride,
   // so it is tracked explicitly rather than inferred.
-  const [bedtimeHit, setBedtimeHit] = useState(true);
+  const [bedtimeHit, setBedtimeHit] = useState(saved ? saved.bedtimeHit : true);
   const [sundayConflict, setSundayConflict] = useState(week.imported.some((i) => isoDayOf(i.date) === 7));
+
+  const c = result?.card;
 
   const run = async () => {
     setBusy(true);
@@ -50,10 +60,36 @@ export default function Review({ week, onWriteWeek, strava, claude }) {
       const card = buildScorecard(week, rec);
       setResult({ ...rec, card, usedStrava });
       setStep('scored');
+      await persist(card, usedStrava, []);
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  /**
+   * Write the review onto the calendar, upserting the one event for this week.
+   * Failing to save must not lose the review that is already on screen, so this
+   * reports and carries on rather than throwing.
+   */
+  const persist = async (card, usedStrava, coming, nextWeekNumber = null) => {
+    if (!onSaveReview) return;
+    try {
+      await onSaveReview(buildReviewEvent({
+        weekStart: week.weekStart,
+        weekNumber: week.weekNumber,
+        block: week.targets?.block,
+        card,
+        bedtimeHit,
+        usedStrava,
+        happened: reviewNarrative(card, { bedtimeHit }),
+        coming,
+        nextWeekNumber,
+      }), saved?.id || null);
+      setSavedAt('calendar');
+    } catch (err) {
+      setError(`Scored, but saving the review to the calendar failed: ${err.message}`);
     }
   };
 
@@ -84,12 +120,14 @@ export default function Review({ week, onWriteWeek, strava, claude }) {
         : week.sessions.find((s) => s.name === 'Duck Fleet Coffee Laps')
           ? 'Duck Fleet Coffee Laps'
           : null;
-      setPlan(generateWeek(week.weekNumber + 1, {
+      const next = generateWeek(week.weekNumber + 1, {
         lastThirdRide: lastThird,
         sundayConflict,
         sundayBedtimeMissed: !bedtimeHit,
-      }));
+      });
+      setPlan(next);
       setStep('planned');
+      if (c) persist(c, result.usedStrava, outlookNarrative(next, c), next.weekNumber);
     } catch (err) {
       setError(err.message);
     }
@@ -108,13 +146,13 @@ export default function Review({ week, onWriteWeek, strava, claude }) {
     }
   };
 
-  const c = result?.card;
-
   return (
     <section className="review">
       <h2>Weekly review</h2>
       <p className="quiet">
-        Sunday 6:00pm. Score the week, then generate the next one. Missed volume never rolls forward.
+        {savedAt
+          ? 'Saved on the calendar, on the Sunday of this week. It will be here whenever you come back to it.'
+          : 'Sunday 6:00pm. Score the week, then generate the next one. Missed volume never rolls forward.'}
       </p>
 
       <div className="review-toggles">
@@ -206,6 +244,12 @@ export default function Review({ week, onWriteWeek, strava, claude }) {
           {step === 'scored' && (
             <button className="btn btn-primary" onClick={build}>
               Generate Week {week.weekNumber + 1}
+            </button>
+          )}
+
+          {savedAt && (
+            <button className="btn btn-link" onClick={run} disabled={busy}>
+              {busy ? 'Re-reading the week' : 'Score it again from Strava'}
             </button>
           )}
         </div>

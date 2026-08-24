@@ -114,6 +114,29 @@ export const GROUP_RIDES = {
 // Good Guys alternates parks. 11 Aug 2026 was Prospect.
 export const GOOD_GUYS_ANCHOR = { date: '2026-08-11', park: 'prospect' };
 
+// --- When a weekday session can actually happen ----------------------------
+// Before work or after it. The middle of a weekday is not a preference that
+// can be traded against volume — it is unavailable, WFH days included, because
+// working from home means working. A generated session that lands in the gap
+// is a bug, not a compromise, so `weekdayWindowFor` returns null for it and
+// the tests assert nothing generated ever does.
+export const WEEKDAY_WINDOWS = [
+  { name: 'morning', from: '04:30', to: '09:15' },
+  { name: 'evening', from: '16:30', to: '21:30' },
+];
+
+export const toMinutes = (hhmm) => {
+  const [h, m] = String(hhmm).split(':').map(Number);
+  return h * 60 + m;
+};
+
+/** Which window a start time falls in, or null if it falls in the working day. */
+export function weekdayWindowFor(hhmm) {
+  if (!hhmm) return null;
+  const t = toMinutes(hhmm);
+  return WEEKDAY_WINDOWS.find((w) => t >= toMinutes(w.from) && t <= toMinutes(w.to))?.name ?? null;
+}
+
 // --- Intensity -------------------------------------------------------------
 export const BANDS = {
   easy: { label: 'Easy', rpe: '2-4' },
