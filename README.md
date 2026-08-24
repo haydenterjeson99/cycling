@@ -107,6 +107,17 @@ npm test
 Import the repo at [vercel.com/new](https://vercel.com/new). It detects Vite;
 take the defaults. Note the production URL.
 
+Set a git identity before you push anything, if you have not already:
+
+```bash
+git config --global user.email "you@example.com"
+```
+
+Vercel refuses to build a commit whose author email it cannot resolve to a
+person, and git with no identity configured invents one from the hostname
+(`you@Yourmac.lan`). The push succeeds, GitHub shows the commit, and Vercel
+silently declines to deploy it — which reads exactly like a broken webhook.
+
 ### 2. Environment variables
 
 *Settings → Environment Variables*. The two `VITE_` ones are inlined at build
