@@ -1,14 +1,28 @@
 # cycling
 
-Two apps under one roof: the **Trainer** — the training week, read from and
-written back to a Google Calendar — and **Headwind**, which tells you what the
-wind is going to do to a route before you ride it.
+Two tools I use for my own riding, in one web app.
+
+The Trainer is my training week. It reads the plan from a Google Calendar,
+lets me mark each session done, short or skipped with a note, and writes that
+back to the calendar. On Sunday it scores the week against a mileage floor and
+generates the next one.
+
+Headwind takes a route from Strava or a GPX file and tells me what the wind
+will do on it. It predicts where I'll be at each point from physics (grade, air
+density, the wind itself) with power calibrated from my Strava history, samples
+the forecast at that place and time, and splits the wind into head, cross and
+tail. I built it to replace a paid app.
+
+Live: <https://cycling-tau.vercel.app>. The Trainer needs my Google Calendar;
+Headwind works with any GPX file.
+
+I built it with Claude Code. Stack: React and Vite on Vercel, Vercel functions
+for Strava OAuth and an optional Claude note summariser, Open-Meteo and the
+National Weather Service for forecasts and alerts, Leaflet for the map.
+
+## Why it's one app
 
 They used to be two deployments. They are one now, and the reason is Strava.
-
----
-
-## Why they merged
 
 Strava permits exactly **one Authorization Callback Domain per application**,
 and re-authorising the same athlete with a different scope set invalidates the
@@ -22,7 +36,7 @@ connection:
 
 One origin ends it. One callback domain, one OAuth round trip, one httpOnly
 cookie, both tabs reading the same session. The Trainer no longer holds a Strava
-token of its own, and the Worker is gone — everything that needed a secret is a
+token of its own, and the Worker is gone, everything that needed a secret is a
 function on this origin now.
 
 ---
@@ -31,7 +45,7 @@ function on this origin now.
 
 ```
 index.html              Shell
-vite.config.js          No `base` — this must be served from a domain root
+vite.config.js          No `base`, this must be served from a domain root
 src/
   App.jsx               The two top-level tabs
   main.jsx              Entry point, service worker registration
@@ -118,7 +132,7 @@ git config --global user.email "you@example.com"
 Vercel refuses to build a commit whose author email it cannot resolve to a
 person, and git with no identity configured invents one from the hostname
 (`you@Yourmac.lan`). The push succeeds, GitHub shows the commit, and Vercel
-silently declines to deploy it — which reads exactly like a broken webhook.
+silently declines to deploy it, which reads exactly like a broken webhook.
 
 ### 2. Environment variables
 
@@ -131,7 +145,7 @@ time, so a change to either needs a redeploy, not just a restart.
 | `VITE_CALENDAR_ID` | The `Training` calendar, not the primary one |
 | `STRAVA_CLIENT_ID` | From strava.com/settings/api |
 | `STRAVA_CLIENT_SECRET` | From strava.com/settings/api |
-| `ANTHROPIC_API_KEY` | Optional — the note summariser. Leave it out and the feature is absent, not broken |
+| `ANTHROPIC_API_KEY` | Optional, the note summariser. Leave it out and the feature is absent, not broken |
 | `ANTHROPIC_MODEL` | Optional, defaults to `claude-opus-5` |
 | `PUBLIC_ORIGIN` | Optional, only for a custom domain |
 
@@ -139,7 +153,7 @@ time, so a change to either needs a redeploy, not just a restart.
 
 At [strava.com/settings/api](https://www.strava.com/settings/api), one
 application, with **Authorization Callback Domain** set to the production
-hostname — **hostname only**: no `https://`, no path, no trailing slash. Strava
+hostname, **hostname only**: no `https://`, no path, no trailing slash. Strava
 rejects the login silently if it doesn't match.
 
 Use the production hostname, not the `-git-main-` branch alias. Vercel serves the
@@ -155,7 +169,7 @@ by hand.
 
 In the Google Cloud console, the OAuth client's **Authorized JavaScript
 origins** must list the production origin. Miss this and Google refuses to
-render the sign-in button with no useful error in the console — it is the single
+render the sign-in button with no useful error in the console, it is the single
 most common way this deployment appears broken.
 
 ---
@@ -164,7 +178,7 @@ most common way this deployment appears broken.
 
 Scoring a week writes it back as an all-day event on that week's Sunday, under
 a stable uid so re-running replaces rather than duplicates. Open a past week and
-the review is simply there — the scorecard re-rendered from a fenced JSON block,
+the review is simply there, the scorecard re-rendered from a fenced JSON block,
 the prose readable by anyone looking at the calendar itself. Generating the next
 week patches the same event to add the outlook.
 
@@ -175,7 +189,7 @@ text, so improving `narrative.js` improves every week already written.
 
 The Review tab scores the week just gone, then generates the next one. Both
 halves are explained in prose by `src/trainer/lib/narrative.js`, which is
-arithmetic rather than a model call — free, instant, offline, and identical for
+arithmetic rather than a model call, free, instant, offline, and identical for
 the same week every time, which is what makes a pattern across weeks visible.
 
 It leads with the floor and the size of the margin, names which constraint gave
@@ -199,19 +213,19 @@ Notes already summarised stay visible. Everything else is unaffected.
 Custom waypoints you dropped in Strava arrive as stops, by name, at the mile you
 put them. `export_gpx` carries the track and nothing else, so they come from the
 route detail's `waypoints`, each of which gives a title and
-`distance_into_route` in metres — no coordinate guessing. A dropped GPX file
+`distance_into_route` in metres, no coordinate guessing. A dropped GPX file
 gets the same treatment from its `<wpt>` elements, snapped to the nearest point
 on the track.
 
 The break length is guessed from what you called it: `COFFEE RYE` is twenty
 minutes, `Water fountain` five, `Lunch` twenty-five. Waypoints that mark
-something rather than pause for it — "sharp left", "gravel starts", a segment
-marker — estimate to zero and are dropped, because a stop that costs no time
+something rather than pause for it, "sharp left", "gravel starts", a segment
+marker, estimate to zero and are dropped, because a stop that costs no time
 isn't a stop and listing it would only teach you to ignore the list.
 
 Everything is editable: rename, move, change the length, remove, or add one of
-your own, and the forecast re-runs. Stops are not persisted across routes — the
-last route's miles are the wrong miles — and once you have changed them a
+your own, and the forecast re-runs. Stops are not persisted across routes, the
+last route's miles are the wrong miles, and once you have changed them a
 button appears to put the route's own back.
 
 This matters more than it looks. Stopped time is usually the largest single
@@ -221,7 +235,7 @@ different sky.
 
 ### Signing in once
 
-The Google access token is held in memory and never written to storage — it is
+The Google access token is held in memory and never written to storage, it is
 a bearer credential for a calendar, and an hour of convenience is not worth
 leaving one at rest where any script on the origin can read it.
 
@@ -236,7 +250,7 @@ button. Signing out clears it, or the button would appear not to work.
 
 Generated events carry a deterministic `iCalUID`, so Google refuses an insert of
 one already on the calendar. That refusal used to be read as "already done" and
-skipped, which froze any week that existed — changing how a session is generated
+skipped, which froze any week that existed, changing how a session is generated
 had no effect on a week already written. The refusal is now a signal to find
 that event and patch it.
 
